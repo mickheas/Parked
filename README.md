@@ -1,4 +1,4 @@
-# Parked - Smart Parking Management System 🚗
+# Parked - Smart Parking Management System 
 
 ![Status](https://img.shields.io/badge/status-in%20development-yellow)
 ![.NET](https://img.shields.io/badge/.NET-8.0-purple)
@@ -8,23 +8,23 @@
 
 ---
 
-## 📖 Overview
+##  Overview
 
 **Parked** is a comprehensive parking management solution designed specifically for the Ethiopian market. It combines IoT cameras, license plate recognition, and mobile payment integration (TeleBirr & CBE Birr) to automate the entire parking experience - from vehicle detection to payment collection.
 
 ### Key Features
 
-🎥 **Automatic Vehicle Detection** - IP cameras with OCR detect vehicles and read license plates  
+ **Automatic Vehicle Detection** - IP cameras with OCR detect vehicles and read license plates  
 📍 **GPS-Powered Space Finder** - Unlike static parking, users can locate **free** parking spaces in real-time via GPS, providing a premium experience over government parking.  
-💳 **Integrated Payments** - Seamless TeleBirr & CBE Birr payment integration  
-📄 **Automatic Receipts** - SMS receipts sent automatically after parking  
-👮 **Security Guard Workflow** - Guards register vehicles on-site linking plates to phone numbers  
-💰 **Revenue Sharing** - Automated payment split between building owners and system  
-⏱️ **Smart Billing** - 5-minute grace period, 20 ETB per 30 minutes  
+**Integrated Payments** - Seamless TeleBirr & CBE Birr payment integration  
+**Automatic Receipts** - SMS receipts sent automatically after parking  
+**Security Guard Workflow** - Guards register vehicles on-site linking plates to phone numbers  
+**Revenue Sharing** - Automated payment split between building owners and system  
+**Smart Billing** - 5-minute grace period, 20 ETB per 30 minutes  
 
 ---
 
-## 🏗️ Architecture
+##  Architecture
 
 Built with **Clean Architecture** principles:
 
@@ -57,36 +57,36 @@ Built with **Clean Architecture** principles:
 
 ---
 
-## 🚀 User Journey
+##  User Journey
 
-### 1️⃣ **First-Time Registration** (On-Site)
+### 1️ **First-Time Registration** (On-Site)
 ```
 User parks → Security guard approaches → Guard app opens
 → Enter license plate → Enter phone number  
 → Link TeleBirr/CBE account → Registration complete
 ```
 
-### 2️⃣ **Finding Parking**
+### 2️ **Finding Parking**
 ```
 User searches nearby parking → System shows available spaces  
 → Navigate to building → Park in assigned space
 ```
 
-### 3️⃣ **Parking Session**
+### 3️ **Parking Session**
 ```
 Camera detects entry (10:00 AM) → OCR reads license plate  
 → System creates session → Billing starts at 10:05 (grace period)  
 → User parks and leaves
 ```
 
-### 4️⃣ **Exit & Payment**
+### 4️ **Exit & Payment**
 ```
 Camera detects exit (11:00 AM) → Calculate: 55 min = 40 ETB  
 → Wait 5 minutes (11:05) → Charge TeleBirr/CBE  
 → Generate receipt → Send SMS
 ```
 
-### 5️⃣ **Payment Failure**
+### 5️ **Payment Failure**
 ```
 Payment fails → Create persistent invoice in TeleBirr/CBE  
 → User sees pending bill → Daily SMS reminder → Payment completed
@@ -94,7 +94,7 @@ Payment fails → Create persistent invoice in TeleBirr/CBE
 
 ---
 
-## 💻 Tech Stack
+##  Tech Stack
 
 | Layer | Technology |
 |-------|-----------|
@@ -112,7 +112,7 @@ Payment fails → Create persistent invoice in TeleBirr/CBE
 
 ---
 
-## 📁 Project Structure
+##  Project Structure
 
 ```
 Parked/
@@ -129,7 +129,7 @@ Parked/
 
 ---
 
-## 🎯 Domain Model
+##  Domain Model
 
 ### Core Entities
 
@@ -156,7 +156,7 @@ Parked/
 
 ---
 
-## 💰 Pricing Logic
+##  Pricing Logic
 
 | Duration | Cost |
 |----------|------|
@@ -175,7 +175,7 @@ Parked/
 
 ---
 
-## 🛠️ Getting Started
+##  Getting Started
 
 ### Prerequisites
 
@@ -223,7 +223,7 @@ Parked/
 
 ---
 
-## 📋 Development Roadmap
+##  Development Roadmap
 
 | Phase | Description | Status |
 |-------|-------------|--------|
@@ -243,7 +243,7 @@ See [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) for detailed tasks.
 
 ---
 
-## 📚 Documentation
+##  Documentation
 
 - **[ARCHITECTURE.md](ARCHITECTURE.md)** - System architecture, user flows, IoT integration
 - **[IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md)** - Development roadmap with code examples
@@ -251,7 +251,7 @@ See [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) for detailed tasks.
 
 ---
 
-## 🔐 Security
+##  Security
 
 - JWT-based authentication with refresh tokens
 - Role-based authorization (Admin, BuildingOwner, SecurityGuard, User)
@@ -262,7 +262,7 @@ See [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) for detailed tasks.
 
 ---
 
-## 🤝 Integration Partners
+##  Integration Partners
 
 ### Payment Providers
 - **TeleBirr** - Primary payment provider (30M+ users in Ethiopia)
@@ -277,18 +277,18 @@ See [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) for detailed tasks.
 
 ---
 
-## 📊 Current Status
+##  Current Status
 
-**✅ Completed:**
+** Completed:**
 - Domain model with 10+ entities
 - Domain events for IoT workflows
 - Clean architecture structure
 - Comprehensive documentation
 
-**🔄 In Progress:**
+** In Progress:**
 - Database configuration & migrations
 
-**⏳ Next Steps:**
+** Next Steps:**
 - Authentication service implementation
 - Building & vehicle management
 - Payment gateway integration
@@ -296,7 +296,7 @@ See [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) for detailed tasks.
 
 ---
 
-## 🐛 Known Issues
+## Known Issues
 
 - [ ] Database migrations not yet created
 - [ ] API endpoints not implemented
@@ -312,10 +312,9 @@ This project is licensed under the MIT License.
 
 ---
 
-## 📧 Contact
+##  Contact
 
 For questions or collaboration opportunities, please reach out via GitHub issues.
 
 ---
 
-**Built with ❤️ for Ethiopia's smart parking future**
