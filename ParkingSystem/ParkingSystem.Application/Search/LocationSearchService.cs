@@ -1,14 +1,14 @@
 using Microsoft.EntityFrameworkCore;
+using ParkingSystem.Application.Common.Interfaces;
 using ParkingSystem.Application.Search.Contracts;
-using ParkingSystem.Infrastructure.Persistence;
 
 namespace ParkingSystem.Application.Search;
 
 public sealed class LocationSearchService : ILocationSearchService
 {
-    private readonly ParkingDbContext _context;
+    private readonly IParkingDbContext _context;
 
-    public LocationSearchService(ParkingDbContext context)
+    public LocationSearchService(IParkingDbContext context)
     {
         _context = context;
     }
@@ -53,13 +53,12 @@ public sealed class LocationSearchService : ILocationSearchService
     {
         var nearby = await FindNearbyParkingAsync(request, ct);
         
-        // Suggest the closest building that has at least one available space
         return nearby
             .Where(b => b.AvailableSpaces > 0)
             .OrderBy(b => b.DistanceKm)
             .FirstOrDefault();
     }
-}
+
     private static double CalculateDistance(double lat1, double lon1, double lat2, double lon2)
     {
         const double R = 6371; // Earth radius in km

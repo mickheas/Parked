@@ -1,13 +1,14 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using ParkingSystem.Application.Common.Interfaces;
 using ParkingSystem.Domain.Entities;
 using ParkingSystem.Domain.ValueObjects;
 using ParkingSystem.Infrastructure.Identity;
 
 namespace ParkingSystem.Infrastructure.Persistence;
 
-public sealed class ParkingDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>
+public sealed class ParkingDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>, IParkingDbContext
 {
     public ParkingDbContext(DbContextOptions<ParkingDbContext> options) : base(options)
     {

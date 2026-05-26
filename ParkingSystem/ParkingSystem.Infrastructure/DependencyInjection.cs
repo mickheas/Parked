@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using ParkingSystem.Application.Common.Interfaces;
 using ParkingSystem.Infrastructure.Identity;
 using ParkingSystem.Infrastructure.Persistence;
 
@@ -19,6 +20,8 @@ public static class DependencyInjection
 
         services.AddDbContext<ParkingDbContext>(options =>
             options.UseSqlServer(connectionString));
+
+        services.AddScoped<IParkingDbContext>(provider => provider.GetRequiredService<ParkingDbContext>());
 
         services
             .AddIdentityCore<ApplicationUser>(options =>
