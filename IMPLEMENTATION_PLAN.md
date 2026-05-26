@@ -85,24 +85,28 @@ dotnet ef database update --startup-project ../ParkingSystem.API
 
 ### 3.1 Authentication & User Management
 **Priority:** HIGH
-**Files to create:**
+**Architecture & Standards:**
+* **Identity Roles**: Using standard ASP.NET Core Identity with Roles (`Admin`, `Guard`, `BuildingOwner`, `Driver`) and resource-based claims, which is the industry standard for secure, maintainable identity management.
+* **OTP Verification**: Implement a mock OTP verification service interface (`IOtpService`) that logs OTPs or handles them in memory, ready to be swapped with an Ethiopian SMS aggregator later.
 
+**Files to create:**
 #### Service Implementations
 ```
 ParkingSystem.Application/
 ├── Auth/
 │   ├── AuthService.cs (implements IAuthService)
-│   └── JwtTokenService.cs (implements IJwtTokenService)
+│   ├── JwtTokenService.cs (implements IJwtTokenService)
+│   └── IOtpService.cs / MockOtpService.cs
 ```
 
 **Tasks:**
-- [ ] Implement `AuthService.RegisterAsync()` - User registration
+- [ ] Implement `MockOtpService` - Send and verify OTP codes in-memory/via logs
+- [ ] Implement `AuthService.RegisterAsync()` - User registration with ASP.NET Identity
 - [ ] Implement `AuthService.LoginAsync()` - JWT login
 - [ ] Implement `AuthService.RefreshAsync()` - Refresh token flow
-- [ ] Implement `JwtTokenService.CreateAccessToken()` - Generate JWT
+- [ ] Implement `JwtTokenService.CreateAccessToken()` - Generate JWT containing role and phone claims
 - [ ] Implement `JwtTokenService.GenerateRefreshToken()` - Generate refresh token
-- [ ] Add password hashing (ASP.NET Identity handles this)
-- [ ] Add phone number validation (Ethiopian format)
+- [ ] Add phone number validation (Ethiopian format: `+251` or `09`/`07` prefixes)
 
 #### JWT Configuration (appsettings.json)
 ```json
@@ -119,6 +123,13 @@ ParkingSystem.Application/
 
 ### 3.2 Vehicle Management Service
 **Priority:** HIGH
+**Specifications:**
+* **Unique Plate Identifier**: Enforce format `{Code}|{Region}|{PlateNumber}` (e.g. `2|AA|B01243`). Each plate registration will split into structured fields (Code, Region, Number) and be saved as a concatenated string as the primary unique key.
+* **Verification State**: 
+  * If registered at home: status set to `PendingVerification` (requires a guard validation on-site or document upload).
+  * If registered on-site by a Guard: status is immediately set to `Verified`.
+* **Multiple Drivers**: Separate vehicle ownership from driver associations. A vehicle has a `PrimaryOwnerId` but can be linked to multiple driver accounts (`AssociatedDrivers`) so family members or company drivers can pay for or view sessions.
+
 **Files to create:**
 ```
 ParkingSystem.Application/
@@ -132,13 +143,20 @@ ParkingSystem.Application/
 ```
 
 **Methods:**
-- [ ] `RegisterVehicleAsync(licensePlate, userId, guardId)` - Guard registration workflow
-- [ ] `GetUserVehiclesAsync(userId)` - List user's vehicles
+- [ ] `RegisterVehicleAsync(licensePlate, userId)` - Register from home (default: `IsVerified = false`)
+- [ ] `GuardRegisterVehicleAsync(licensePlate, phone)` - Register on-site (default: `IsVerified = true`, creates provisional user if phone unregistered)
+- [ ] `VerifyVehicleAsync(vehicleId)` - Mark vehicle as verified by Admin/Guard
+- [ ] `AddAssociatedDriverAsync(vehicleId, driverPhone)` - Allow another user to access the vehicle
+- [ ] `GetUserVehiclesAsync(userId)` - List user's owned and associated vehicles
 - [ ] `DeactivateVehicleAsync(vehicleId)` - Mark vehicle inactive
 - [ ] `FindVehicleByPlateAsync(licensePlate)` - Lookup for IoT events
 
 ### 3.3 Building & Parking Space Management
 **Priority:** HIGH
+**Specifications:**
+* **Dynamic Pricing**: Building owners configure their own rates. If `PricePerHalfHour` is not configured, the default rate of **20 ETB per 30 minutes** is automatically applied.
+* **Globally Fixed Grace Period**: The 5-minute grace period is globally fixed and hardcoded/configured in application settings.
+
 **Files to create:**
 ```
 ParkingSystem.Application/
@@ -153,14 +171,19 @@ ParkingSystem.Application/
 ```
 
 **Methods:**
-- [ ] `CreateBuildingAsync()` - Add new parking building
-- [ ] `UpdateBuildingAsync()` - Update building details
+- [ ] `CreateBuildingAsync()` - Add new building (applies default rate if not specified)
+- [ ] `UpdateBuildingAsync()` - Update building details and rates
 - [ ] `AddParkingSpacesAsync()` - Bulk add spaces
 - [ ] `GetBuildingsByOwnerAsync(ownerId)` - Owner's buildings
-- [ ] `GetAvailableSpacesAsync(buildingId)` - Real-time availability
+- [ ] `GetAvailableSpacesAsync(buildingId)` - Real-time availability (free parking space count)
 
 ### 3.4 Location-Based Search Service
 **Priority:** HIGH
+**Specifications:**
+* **Dynamic Search Radius**: Dynamic search support. Default is **5.0 km**, but users can specify a preferred radius in their search request.
+* **Free Geocoding API**: Integrate with **OpenStreetMap Nominatim API** (free, no API key required) to convert text addresses into coordinates when buildings are registered.
+* **Automated Free Space Detection**: Search results include the real-time count of free parking spaces and suggest the closest available building.
+
 **Files to create:**
 ```
 ParkingSystem.Application/
@@ -173,7 +196,8 @@ ParkingSystem.Application/
 ```
 
 **Methods:**
-- [ ] `FindNearbyParkingAsync(lat, lon, radius)` - Search within radius
+- [ ] `FindNearbyParkingAsync(lat, lon, radius)` - Search within radius, returns building metadata and available space counts
+- [ ] `GeocodeAddressAsync(address)` - OpenStreetMap Nominatim geocoder integration
 - [ ] Calculate distance using Haversine formula
 - [ ] Return buildings with available spaces, sorted by distance
 
