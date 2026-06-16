@@ -26,4 +26,6 @@ public sealed class User : Entity
     public ICollection<Building> OwnedBuildings { get; set; } = new List<Building>();
 
     public ICollection<Vehicle> RegisteredVehicles { get; set; } = new List<Vehicle>(); // As guard
+
+    public ICollection<VehicleDriver> AssociatedVehicles { get; set; } = new List<VehicleDriver>();
 }

@@ -14,6 +14,8 @@ public interface IParkingDbContext
     DbSet<PaymentAccount> PaymentAccounts { get; }
     DbSet<PendingPayment> PendingPayments { get; }
     DbSet<Transaction> Transactions { get; }
+    DbSet<User> DomainUsers { get; }
+    DbSet<VehicleDriver> VehicleDrivers { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

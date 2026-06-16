@@ -510,7 +510,7 @@ namespace ParkingSystem.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("User");
+                    b.ToTable("DomainUsers");
                 });
 
             modelBuilder.Entity("ParkingSystem.Domain.Entities.Vehicle", b =>
@@ -520,6 +520,9 @@ namespace ParkingSystem.Infrastructure.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsVerified")
                         .HasColumnType("bit");
 
                     b.Property<string>("LicensePlate")
@@ -546,6 +549,24 @@ namespace ParkingSystem.Infrastructure.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("Vehicles");
+                });
+
+            modelBuilder.Entity("ParkingSystem.Domain.Entities.VehicleDriver", b =>
+                {
+                    b.Property<Guid>("VehicleId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("DriverId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("LinkedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("VehicleId", "DriverId");
+
+                    b.HasIndex("DriverId");
+
+                    b.ToTable("VehicleDrivers");
                 });
 
             modelBuilder.Entity("ParkingSystem.Infrastructure.Identity.ApplicationUser", b =>
@@ -884,6 +905,25 @@ namespace ParkingSystem.Infrastructure.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("ParkingSystem.Domain.Entities.VehicleDriver", b =>
+                {
+                    b.HasOne("ParkingSystem.Domain.Entities.User", "Driver")
+                        .WithMany("AssociatedVehicles")
+                        .HasForeignKey("DriverId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ParkingSystem.Domain.Entities.Vehicle", "Vehicle")
+                        .WithMany("AssociatedDrivers")
+                        .HasForeignKey("VehicleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Driver");
+
+                    b.Navigation("Vehicle");
+                });
+
             modelBuilder.Entity("ParkingSystem.Domain.Entities.Building", b =>
                 {
                     b.Navigation("Cameras");
@@ -903,6 +943,8 @@ namespace ParkingSystem.Infrastructure.Migrations
 
             modelBuilder.Entity("ParkingSystem.Domain.Entities.User", b =>
                 {
+                    b.Navigation("AssociatedVehicles");
+
                     b.Navigation("OwnedBuildings");
 
                     b.Navigation("PaymentAccounts");
@@ -914,6 +956,8 @@ namespace ParkingSystem.Infrastructure.Migrations
 
             modelBuilder.Entity("ParkingSystem.Domain.Entities.Vehicle", b =>
                 {
+                    b.Navigation("AssociatedDrivers");
+
                     b.Navigation("ParkingSessions");
                 });
 #pragma warning restore 612, 618

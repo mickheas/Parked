@@ -24,6 +24,8 @@ public sealed class ParkingDbContext : IdentityDbContext<ApplicationUser, Identi
     public DbSet<PaymentAccount> PaymentAccounts => Set<PaymentAccount>();
     public DbSet<PendingPayment> PendingPayments => Set<PendingPayment>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<User> DomainUsers => Set<User>();
+    public DbSet<VehicleDriver> VehicleDrivers => Set<VehicleDriver>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -82,6 +84,21 @@ public sealed class ParkingDbContext : IdentityDbContext<ApplicationUser, Identi
             v.HasMany(x => x.ParkingSessions)
                 .WithOne(x => x.Vehicle!)
                 .HasForeignKey(x => x.VehicleId);
+        });
+
+        builder.Entity<VehicleDriver>(vd =>
+        {
+            vd.HasKey(x => new { x.VehicleId, x.DriverId });
+
+            vd.HasOne(x => x.Vehicle)
+                .WithMany(v => v.AssociatedDrivers)
+                .HasForeignKey(x => x.VehicleId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            vd.HasOne(x => x.Driver)
+                .WithMany(u => u.AssociatedVehicles)
+                .HasForeignKey(x => x.DriverId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         builder.Entity<Camera>(c =>

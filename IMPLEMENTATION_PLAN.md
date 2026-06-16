@@ -100,13 +100,13 @@ ParkingSystem.Application/
 ```
 
 **Tasks:**
-- [ ] Implement `MockOtpService` - Send and verify OTP codes in-memory/via logs
-- [ ] Implement `AuthService.RegisterAsync()` - User registration with ASP.NET Identity
-- [ ] Implement `AuthService.LoginAsync()` - JWT login
-- [ ] Implement `AuthService.RefreshAsync()` - Refresh token flow
-- [ ] Implement `JwtTokenService.CreateAccessToken()` - Generate JWT containing role and phone claims
-- [ ] Implement `JwtTokenService.GenerateRefreshToken()` - Generate refresh token
-- [ ] Add phone number validation (Ethiopian format: `+251` or `09`/`07` prefixes)
+- [x] Implement `MockOtpService` - Send and verify OTP codes in-memory/via logs
+- [x] Implement `AuthService.RegisterAsync()` - User registration with ASP.NET Identity
+- [x] Implement `AuthService.LoginAsync()` - JWT login
+- [x] Implement `AuthService.RefreshAsync()` - Refresh token flow
+- [x] Implement `JwtTokenService.CreateAccessToken()` - Generate JWT containing role and phone claims
+- [x] Implement `JwtTokenService.GenerateRefreshToken()` - Generate refresh token
+- [x] Add phone number validation (Ethiopian format: `+251` or `09`/`07` prefixes)
 
 #### JWT Configuration (appsettings.json)
 ```json
@@ -143,13 +143,13 @@ ParkingSystem.Application/
 ```
 
 **Methods:**
-- [ ] `RegisterVehicleAsync(licensePlate, userId)` - Register from home (default: `IsVerified = false`)
-- [ ] `GuardRegisterVehicleAsync(licensePlate, phone)` - Register on-site (default: `IsVerified = true`, creates provisional user if phone unregistered)
-- [ ] `VerifyVehicleAsync(vehicleId)` - Mark vehicle as verified by Admin/Guard
-- [ ] `AddAssociatedDriverAsync(vehicleId, driverPhone)` - Allow another user to access the vehicle
-- [ ] `GetUserVehiclesAsync(userId)` - List user's owned and associated vehicles
-- [ ] `DeactivateVehicleAsync(vehicleId)` - Mark vehicle inactive
-- [ ] `FindVehicleByPlateAsync(licensePlate)` - Lookup for IoT events
+- [x] `RegisterVehicleAsync(licensePlate, userId)` - Register from home (default: `IsVerified = false`)
+- [x] `GuardRegisterVehicleAsync(licensePlate, phone)` - Register on-site (default: `IsVerified = true`, creates provisional user if phone unregistered)
+- [x] `VerifyVehicleAsync(vehicleId)` - Mark vehicle as verified by Admin/Guard
+- [x] `AddAssociatedDriverAsync(vehicleId, driverPhone)` - Allow another user to access the vehicle
+- [x] `GetUserVehiclesAsync(userId)` - List user's owned and associated vehicles
+- [x] `DeactivateVehicleAsync(vehicleId)` - Mark vehicle inactive
+- [x] `FindVehicleByPlateAsync(licensePlate)` - Lookup for IoT events
 
 ### 3.3 Building & Parking Space Management
 **Priority:** HIGH
@@ -676,7 +676,7 @@ Parked/
 |-------|--------|-----------|
 | 1. Domain Model | ✅ Complete | 100% |
 | 2. Database Setup | ✅ Complete | 100% |
-| 3. Application Services | 🔄 Next | 0% |
+| 3. Application Services | 🔄 In Progress | 50% |
 | 4. IoT Integration | ⏳ Pending | 0% |
 | 5. Payment Integration | ⏳ Pending | 0% |
 | 6. Session & Billing | ⏳ Pending | 0% |
