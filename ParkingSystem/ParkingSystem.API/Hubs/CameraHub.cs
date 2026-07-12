@@ -1,44 +1,60 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
+using ParkingSystem.API.Auth;
 using ParkingSystem.Application.Cameras;
-using ParkingSystem.Application.Common.Interfaces;
+using ParkingSystem.Application.Cameras.Contracts;
 using ParkingSystem.Domain.Events;
 using MediatR;
 
 namespace ParkingSystem.API.Hubs;
 
+/// <summary>
+/// Hub for real-time camera communication. Requires camera API key authentication.
+/// Handles heartbeats and delegates detection/departure events to ICameraEventProcessor.
+/// </summary>
+[Authorize(AuthenticationSchemes = CameraApiKeyOptions.SchemeName, Roles = "Camera")]
 public sealed class CameraHub : Hub
 {
     private readonly ICameraService _cameraService;
+    private readonly ICameraEventProcessor _eventProcessor;
     private readonly IPublisher _publisher;
-    private readonly IOcrService _ocrService;
+    private readonly ILogger<CameraHub> _logger;
 
-    public CameraHub(ICameraService cameraService, IPublisher publisher, IOcrService ocrService)
+    public CameraHub(
+        ICameraService cameraService,
+        ICameraEventProcessor eventProcessor,
+        IPublisher publisher,
+        ILogger<CameraHub> logger)
     {
         _cameraService = cameraService;
+        _eventProcessor = eventProcessor;
         _publisher = publisher;
-        _ocrService = ocrService;
+        _logger = logger;
     }
 
     public override async Task OnConnectedAsync()
     {
-        var httpContext = Context.GetHttpContext();
-        var cameraIdStr = httpContext?.Request.Query["cameraId"];
-        
-        if (Guid.TryParse(cameraIdStr, out var cameraId))
+        var cameraId = GetCameraId();
+        if (cameraId.HasValue)
         {
             // Mark camera as online in database
-            await _cameraService.UpdateCameraStatusAsync(cameraId, true);
+            await _cameraService.UpdateCameraStatusAsync(cameraId.Value, true);
             
             // Publish CameraHeartbeat event
             await _publisher.Publish(new CameraHeartbeat(
-                cameraId,
+                cameraId.Value,
                 true,
                 DateTime.UtcNow,
                 DateTime.UtcNow
             ));
-            
-            // Store CameraId in context items
-            Context.Items["CameraId"] = cameraId;
+
+            _logger.LogInformation("Camera {CameraId} connected to SignalR hub.", cameraId.Value);
+        }
+        else
+        {
+            _logger.LogWarning("Unauthenticated connection attempt on CameraHub rejected.");
+            Context.Abort();
         }
 
         await base.OnConnectedAsync();
@@ -46,18 +62,21 @@ public sealed class CameraHub : Hub
 
     public override async Task OnDisconnectedAsync(Exception? exception)
     {
-        if (Context.Items.TryGetValue("CameraId", out var obj) && obj is Guid cameraId)
+        var cameraId = GetCameraId();
+        if (cameraId.HasValue)
         {
             // Mark camera as offline in database
-            await _cameraService.UpdateCameraStatusAsync(cameraId, false);
+            await _cameraService.UpdateCameraStatusAsync(cameraId.Value, false);
             
             // Publish CameraHeartbeat event
             await _publisher.Publish(new CameraHeartbeat(
-                cameraId,
+                cameraId.Value,
                 false,
                 DateTime.UtcNow,
                 DateTime.UtcNow
             ));
+
+            _logger.LogInformation("Camera {CameraId} disconnected from SignalR hub. Reason: {Message}", cameraId.Value, exception?.Message ?? "Normal closure");
         }
 
         await base.OnDisconnectedAsync(exception);
@@ -65,141 +84,75 @@ public sealed class CameraHub : Hub
 
     public async Task SendHeartbeat()
     {
-        if (Context.Items.TryGetValue("CameraId", out var obj) && obj is Guid cameraId)
+        var cameraId = GetCameraId();
+        if (cameraId.HasValue)
         {
-            await _cameraService.UpdateCameraStatusAsync(cameraId, true);
+            await _cameraService.UpdateCameraStatusAsync(cameraId.Value, true);
             
             await _publisher.Publish(new CameraHeartbeat(
-                cameraId,
+                cameraId.Value,
                 true,
                 DateTime.UtcNow,
                 DateTime.UtcNow
             ));
+
+            _logger.LogDebug("Heartbeat received from camera {CameraId}.", cameraId.Value);
         }
     }
 
-    // Camera reports a vehicle detection with its base64 image or image URL
-    public async Task ReportDetection(string base64ImageOrUrl)
+    /// <summary>
+    /// Handles entry detection reported by the camera.
+    /// </summary>
+    public async Task<DetectionResult> ReportDetection(DetectionRequest request)
     {
-        if (!Context.Items.TryGetValue("CameraId", out var obj) || obj is not Guid cameraId)
+        var cameraId = GetCameraId();
+        if (!cameraId.HasValue)
         {
-            throw new HubException("Camera is not registered in this connection session.");
+            throw new HubException("Camera is not authenticated in this session.");
         }
 
-        var camera = await _cameraService.GetCameraByIdAsync(cameraId);
-        if (camera == null)
+        try
         {
-            throw new HubException("Camera not found in the database.");
+            var result = await _eventProcessor.ProcessEntryDetectionAsync(cameraId.Value, request, Context.ConnectionAborted);
+            return result;
         }
-
-        // Call OCR Service
-        OcrResult ocrResult;
-        bool isUrl = base64ImageOrUrl.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || 
-                     base64ImageOrUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
-
-        if (isUrl)
+        catch (Exception ex)
         {
-            ocrResult = await _ocrService.ReadLicensePlateAsync(base64ImageOrUrl);
-        }
-        else
-        {
-            try
-            {
-                byte[] bytes = Convert.FromBase64String(base64ImageOrUrl);
-                ocrResult = await _ocrService.ReadLicensePlateAsync(bytes);
-            }
-            catch
-            {
-                // If it is just a string representing a mock plate for test convenience
-                byte[] bytes = System.Text.Encoding.UTF8.GetBytes(base64ImageOrUrl);
-                ocrResult = await _ocrService.ReadLicensePlateAsync(bytes);
-            }
-        }
-
-        if (ocrResult.IsSuccess && ocrResult.Confidence >= 0.8)
-        {
-            // Publish VehicleDetected event
-            await _publisher.Publish(new VehicleDetected(
-                cameraId,
-                ocrResult.LicensePlate,
-                camera.SpaceId,
-                DateTime.UtcNow,
-                isUrl ? base64ImageOrUrl : null,
-                DateTime.UtcNow
-            ));
-        }
-        else
-        {
-            // Publish OcrFailed event
-            await _publisher.Publish(new OcrFailed(
-                cameraId,
-                ocrResult.ErrorMessage ?? "Low confidence",
-                isUrl ? base64ImageOrUrl : null,
-                DateTime.UtcNow,
-                DateTime.UtcNow
-            ));
+            _logger.LogError(ex, "Error processing entry detection on CameraHub for Camera {CameraId}", cameraId.Value);
+            throw new HubException($"Entry detection failed: {ex.Message}");
         }
     }
 
-    // Camera reports vehicle departure
-    public async Task ReportDeparture(string base64ImageOrUrl)
+    /// <summary>
+    /// Handles departure reported by the camera.
+    /// </summary>
+    public async Task<DetectionResult> ReportDeparture(DetectionRequest request)
     {
-        if (!Context.Items.TryGetValue("CameraId", out var obj) || obj is not Guid cameraId)
+        var cameraId = GetCameraId();
+        if (!cameraId.HasValue)
         {
-            throw new HubException("Camera is not registered in this connection session.");
+            throw new HubException("Camera is not authenticated in this session.");
         }
 
-        var camera = await _cameraService.GetCameraByIdAsync(cameraId);
-        if (camera == null)
+        try
         {
-            throw new HubException("Camera not found in the database.");
+            var result = await _eventProcessor.ProcessDepartureDetectionAsync(cameraId.Value, request, Context.ConnectionAborted);
+            return result;
         }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error processing departure on CameraHub for Camera {CameraId}", cameraId.Value);
+            throw new HubException($"Departure failed: {ex.Message}");
+        }
+    }
 
-        // Call OCR Service
-        OcrResult ocrResult;
-        bool isUrl = base64ImageOrUrl.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || 
-                     base64ImageOrUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
-
-        if (isUrl)
+    private Guid? GetCameraId()
+    {
+        var nameIdentifier = Context.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (Guid.TryParse(nameIdentifier, out var cameraId))
         {
-            ocrResult = await _ocrService.ReadLicensePlateAsync(base64ImageOrUrl);
+            return cameraId;
         }
-        else
-        {
-            try
-            {
-                byte[] bytes = Convert.FromBase64String(base64ImageOrUrl);
-                ocrResult = await _ocrService.ReadLicensePlateAsync(bytes);
-            }
-            catch
-            {
-                byte[] bytes = System.Text.Encoding.UTF8.GetBytes(base64ImageOrUrl);
-                ocrResult = await _ocrService.ReadLicensePlateAsync(bytes);
-            }
-        }
-
-        if (ocrResult.IsSuccess && ocrResult.Confidence >= 0.8)
-        {
-            // Publish VehicleDeparted event
-            await _publisher.Publish(new VehicleDeparted(
-                cameraId,
-                ocrResult.LicensePlate,
-                camera.SpaceId,
-                DateTime.UtcNow,
-                isUrl ? base64ImageOrUrl : null,
-                DateTime.UtcNow
-            ));
-        }
-        else
-        {
-            // Publish OcrFailed event
-            await _publisher.Publish(new OcrFailed(
-                cameraId,
-                $"Departure OCR Failed: {ocrResult.ErrorMessage ?? "Low confidence"}",
-                isUrl ? base64ImageOrUrl : null,
-                DateTime.UtcNow,
-                DateTime.UtcNow
-            ));
-        }
+        return null;
     }
 }

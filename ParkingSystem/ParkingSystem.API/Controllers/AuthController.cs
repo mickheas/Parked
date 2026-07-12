@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using ParkingSystem.API.Middleware;
 using ParkingSystem.Application.Auth;
 using ParkingSystem.Application.Auth.Contracts;
 
@@ -10,6 +12,7 @@ namespace ParkingSystem.API.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/[controller]")]
+[EnableRateLimiting(RateLimitingConfiguration.AuthPolicy)]
 [Produces("application/json")]
 public sealed class AuthController : ControllerBase
 {
@@ -49,20 +52,12 @@ public sealed class AuthController : ControllerBase
     [HttpPost("register")]
     [AllowAnonymous]
     [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status201Created)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Register(
         [FromBody] RegisterRequest request,
         CancellationToken cancellationToken)
     {
-        try
-        {
-            var response = await _authService.RegisterAsync(request, cancellationToken);
-            return StatusCode(StatusCodes.Status201Created, response);
-        }
-        catch (InvalidOperationException ex)
-        {
-            return BadRequest(new { error = ex.Message });
-        }
+        var response = await _authService.RegisterAsync(request, cancellationToken);
+        return StatusCode(StatusCodes.Status201Created, response);
     }
 
     // POST api/auth/login
@@ -73,20 +68,12 @@ public sealed class AuthController : ControllerBase
     [HttpPost("login")]
     [AllowAnonymous]
     [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> Login(
         [FromBody] LoginRequest request,
         CancellationToken cancellationToken)
     {
-        try
-        {
-            var response = await _authService.LoginAsync(request, cancellationToken);
-            return Ok(response);
-        }
-        catch (InvalidOperationException ex)
-        {
-            return Unauthorized(new { error = ex.Message });
-        }
+        var response = await _authService.LoginAsync(request, cancellationToken);
+        return Ok(response);
     }
 
     // POST api/auth/login-admin
@@ -96,20 +83,12 @@ public sealed class AuthController : ControllerBase
     [HttpPost("login-admin")]
     [AllowAnonymous]
     [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> LoginAdmin(
         [FromBody] LoginRequest request,
         CancellationToken cancellationToken)
     {
-        try
-        {
-            var response = await _authService.LoginWithRoleAsync(request, "Admin", cancellationToken);
-            return Ok(response);
-        }
-        catch (InvalidOperationException ex)
-        {
-            return Unauthorized(new { error = ex.Message });
-        }
+        var response = await _authService.LoginWithRoleAsync(request, "Admin", cancellationToken);
+        return Ok(response);
     }
 
     // POST api/auth/login-guard
@@ -119,20 +98,12 @@ public sealed class AuthController : ControllerBase
     [HttpPost("login-guard")]
     [AllowAnonymous]
     [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> LoginGuard(
         [FromBody] LoginRequest request,
         CancellationToken cancellationToken)
     {
-        try
-        {
-            var response = await _authService.LoginWithRoleAsync(request, "Guard", cancellationToken);
-            return Ok(response);
-        }
-        catch (InvalidOperationException ex)
-        {
-            return Unauthorized(new { error = ex.Message });
-        }
+        var response = await _authService.LoginWithRoleAsync(request, "Guard", cancellationToken);
+        return Ok(response);
     }
 
     // POST api/auth/login-owner
@@ -142,20 +113,12 @@ public sealed class AuthController : ControllerBase
     [HttpPost("login-owner")]
     [AllowAnonymous]
     [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> LoginOwner(
         [FromBody] LoginRequest request,
         CancellationToken cancellationToken)
     {
-        try
-        {
-            var response = await _authService.LoginWithRoleAsync(request, "BuildingOwner", cancellationToken);
-            return Ok(response);
-        }
-        catch (InvalidOperationException ex)
-        {
-            return Unauthorized(new { error = ex.Message });
-        }
+        var response = await _authService.LoginWithRoleAsync(request, "BuildingOwner", cancellationToken);
+        return Ok(response);
     }
 
     // POST api/auth/refresh
@@ -166,20 +129,12 @@ public sealed class AuthController : ControllerBase
     [HttpPost("refresh")]
     [AllowAnonymous]
     [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> Refresh(
         [FromBody] RefreshTokenRequest request,
         CancellationToken cancellationToken)
     {
-        try
-        {
-            var response = await _authService.RefreshAsync(request, cancellationToken);
-            return Ok(response);
-        }
-        catch (InvalidOperationException ex)
-        {
-            return Unauthorized(new { error = ex.Message });
-        }
+        var response = await _authService.RefreshAsync(request, cancellationToken);
+        return Ok(response);
     }
 
     // POST api/auth/register-owner
@@ -189,20 +144,12 @@ public sealed class AuthController : ControllerBase
     [HttpPost("register-owner")]
     [AllowAnonymous]
     [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status201Created)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> RegisterOwner(
         [FromBody] RegisterOwnerRequest request,
         CancellationToken cancellationToken)
     {
-        try
-        {
-            var response = await _authService.RegisterOwnerAsync(request, cancellationToken);
-            return StatusCode(StatusCodes.Status201Created, response);
-        }
-        catch (InvalidOperationException ex)
-        {
-            return BadRequest(new { error = ex.Message });
-        }
+        var response = await _authService.RegisterOwnerAsync(request, cancellationToken);
+        return StatusCode(StatusCodes.Status201Created, response);
     }
 
     // POST api/auth/register-guard
@@ -212,20 +159,12 @@ public sealed class AuthController : ControllerBase
     [HttpPost("register-guard")]
     [AllowAnonymous]
     [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status201Created)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> RegisterGuard(
         [FromBody] RegisterGuardRequest request,
         CancellationToken cancellationToken)
     {
-        try
-        {
-            var response = await _authService.RegisterGuardAsync(request, cancellationToken);
-            return StatusCode(StatusCodes.Status201Created, response);
-        }
-        catch (InvalidOperationException ex)
-        {
-            return BadRequest(new { error = ex.Message });
-        }
+        var response = await _authService.RegisterGuardAsync(request, cancellationToken);
+        return StatusCode(StatusCodes.Status201Created, response);
     }
 
     // POST api/auth/create-guard
@@ -236,21 +175,12 @@ public sealed class AuthController : ControllerBase
     [HttpPost("create-guard")]
     [Authorize(Roles = "Admin")]
     [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status201Created)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> CreateGuard(
         [FromBody] CreateGuardRequest request,
         CancellationToken cancellationToken)
     {
-        try
-        {
-            var response = await _authService.CreateGuardAsync(request, cancellationToken);
-            return StatusCode(StatusCodes.Status201Created, response);
-        }
-        catch (InvalidOperationException ex)
-        {
-            return BadRequest(new { error = ex.Message });
-        }
+        var response = await _authService.CreateGuardAsync(request, cancellationToken);
+        return StatusCode(StatusCodes.Status201Created, response);
     }
 }
 

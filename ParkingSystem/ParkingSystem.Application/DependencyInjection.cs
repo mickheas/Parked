@@ -4,6 +4,8 @@ using ParkingSystem.Application.Buildings;
 using ParkingSystem.Application.Cameras;
 using ParkingSystem.Application.Search;
 using ParkingSystem.Application.Vehicles;
+using ParkingSystem.Application.Sessions;
+
 
 namespace ParkingSystem.Application;
 
@@ -20,6 +22,9 @@ public static class DependencyInjection
         services.AddScoped<IBuildingService, BuildingService>();
         services.AddScoped<IVehicleService, VehicleService>();
         services.AddScoped<ICameraService, CameraService>();
+        services.AddScoped<ICameraEventProcessor, CameraEventProcessor>();
+        services.AddScoped<ISessionService, SessionService>();
+        services.AddScoped<IPricingCalculator, PricingCalculator>();
 
         // OTP — swap MockOtpService for a real SMS provider in production.
         services.AddScoped<IOtpService, MockOtpService>();

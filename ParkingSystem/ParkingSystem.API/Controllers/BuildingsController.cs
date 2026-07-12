@@ -25,21 +25,13 @@ public sealed class BuildingsController : ControllerBase
     [HttpPost]
     [Authorize(Roles = "BuildingOwner,Admin")]
     [ProducesResponseType(typeof(BuildingDto), StatusCodes.Status201Created)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Create(
         [FromBody] CreateBuildingRequest request,
         CancellationToken cancellationToken)
     {
-        try
-        {
-            var userId = GetCurrentUserId();
-            var building = await _buildingService.CreateBuildingAsync(request, userId, cancellationToken);
-            return StatusCode(StatusCodes.Status201Created, building);
-        }
-        catch (Exception ex) when (ex is InvalidOperationException || ex is ArgumentException)
-        {
-            return BadRequest(new { error = ex.Message });
-        }
+        var userId = GetCurrentUserId();
+        var building = await _buildingService.CreateBuildingAsync(request, userId, cancellationToken);
+        return StatusCode(StatusCodes.Status201Created, building);
     }
 
     /// <summary>
@@ -48,32 +40,14 @@ public sealed class BuildingsController : ControllerBase
     [HttpPut("{id:guid}")]
     [Authorize(Roles = "BuildingOwner,Admin")]
     [ProducesResponseType(typeof(BuildingDto), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Update(
         Guid id,
         [FromBody] UpdateBuildingRequest request,
         CancellationToken cancellationToken)
     {
-        try
-        {
-            var userId = GetCurrentUserId();
-            var building = await _buildingService.UpdateBuildingAsync(id, request, userId, cancellationToken);
-            return Ok(building);
-        }
-        catch (KeyNotFoundException ex)
-        {
-            return NotFound(new { error = ex.Message });
-        }
-        catch (UnauthorizedAccessException ex)
-        {
-            return StatusCode(StatusCodes.Status403Forbidden, new { error = ex.Message });
-        }
-        catch (Exception ex) when (ex is InvalidOperationException || ex is ArgumentException)
-        {
-            return BadRequest(new { error = ex.Message });
-        }
+        var userId = GetCurrentUserId();
+        var building = await _buildingService.UpdateBuildingAsync(id, request, userId, cancellationToken);
+        return Ok(building);
     }
 
     /// <summary>
@@ -82,36 +56,18 @@ public sealed class BuildingsController : ControllerBase
     [HttpPost("{id:guid}/spaces")]
     [Authorize(Roles = "BuildingOwner,Admin")]
     [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> AddSpaces(
         Guid id,
         [FromBody] AddSpacesRequest request,
         CancellationToken cancellationToken)
     {
-        try
+        var userId = GetCurrentUserId();
+        var success = await _buildingService.AddParkingSpacesAsync(id, request, userId, cancellationToken);
+        if (!success)
         {
-            var userId = GetCurrentUserId();
-            var success = await _buildingService.AddParkingSpacesAsync(id, request, userId, cancellationToken);
-            if (!success)
-            {
-                return BadRequest(new { error = "Failed to add parking spaces. Number of spaces must be greater than zero." });
-            }
-            return Ok(new { message = $"{request.NumberOfSpaces} spaces successfully generated with prefix '{request.Prefix}'." });
+            return BadRequest(new { error = "Failed to add parking spaces. Number of spaces must be greater than zero." });
         }
-        catch (KeyNotFoundException ex)
-        {
-            return NotFound(new { error = ex.Message });
-        }
-        catch (UnauthorizedAccessException ex)
-        {
-            return StatusCode(StatusCodes.Status403Forbidden, new { error = ex.Message });
-        }
-        catch (Exception ex) when (ex is InvalidOperationException || ex is ArgumentException)
-        {
-            return BadRequest(new { error = ex.Message });
-        }
+        return Ok(new { message = $"{request.NumberOfSpaces} spaces successfully generated with prefix '{request.Prefix}'." });
     }
 
     /// <summary>
@@ -147,7 +103,6 @@ public sealed class BuildingsController : ControllerBase
     [HttpGet("{id:guid}")]
     [AllowAnonymous]
     [ProducesResponseType(typeof(BuildingDto), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetById(
         Guid id,
         CancellationToken cancellationToken)

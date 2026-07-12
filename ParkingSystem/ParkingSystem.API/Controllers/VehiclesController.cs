@@ -25,21 +25,13 @@ public sealed class VehiclesController : ControllerBase
     [HttpPost("register")]
     [Authorize(Roles = "Driver")]
     [ProducesResponseType(typeof(VehicleDto), StatusCodes.Status201Created)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Register(
         [FromBody] RegisterVehicleRequest request,
         CancellationToken cancellationToken)
     {
-        try
-        {
-            var userId = GetCurrentUserId();
-            var vehicle = await _vehicleService.RegisterVehicleAsync(request.LicensePlate, userId, cancellationToken);
-            return StatusCode(StatusCodes.Status201Created, vehicle);
-        }
-        catch (Exception ex) when (ex is InvalidOperationException || ex is ArgumentException)
-        {
-            return BadRequest(new { error = ex.Message });
-        }
+        var userId = GetCurrentUserId();
+        var vehicle = await _vehicleService.RegisterVehicleAsync(request.LicensePlate, userId, cancellationToken);
+        return StatusCode(StatusCodes.Status201Created, vehicle);
     }
 
     /// <summary>
@@ -49,21 +41,13 @@ public sealed class VehiclesController : ControllerBase
     [HttpPost("guard-register")]
     [Authorize(Roles = "Guard,Admin")]
     [ProducesResponseType(typeof(VehicleDto), StatusCodes.Status201Created)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> GuardRegister(
         [FromBody] GuardRegistrationRequest request,
         CancellationToken cancellationToken)
     {
-        try
-        {
-            var guardUserId = GetCurrentUserId();
-            var vehicle = await _vehicleService.GuardRegisterVehicleAsync(request.LicensePlate, request.Phone, guardUserId, cancellationToken);
-            return StatusCode(StatusCodes.Status201Created, vehicle);
-        }
-        catch (Exception ex) when (ex is InvalidOperationException || ex is ArgumentException)
-        {
-            return BadRequest(new { error = ex.Message });
-        }
+        var guardUserId = GetCurrentUserId();
+        var vehicle = await _vehicleService.GuardRegisterVehicleAsync(request.LicensePlate, request.Phone, guardUserId, cancellationToken);
+        return StatusCode(StatusCodes.Status201Created, vehicle);
     }
 
     /// <summary>
@@ -72,25 +56,12 @@ public sealed class VehiclesController : ControllerBase
     [HttpPost("{id:guid}/verify")]
     [Authorize(Roles = "Guard,Admin")]
     [ProducesResponseType(typeof(VehicleDto), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Verify(
         Guid id,
         CancellationToken cancellationToken)
     {
-        try
-        {
-            var vehicle = await _vehicleService.VerifyVehicleAsync(id, cancellationToken);
-            return Ok(vehicle);
-        }
-        catch (KeyNotFoundException ex)
-        {
-            return NotFound(new { error = ex.Message });
-        }
-        catch (InvalidOperationException ex)
-        {
-            return BadRequest(new { error = ex.Message });
-        }
+        var vehicle = await _vehicleService.VerifyVehicleAsync(id, cancellationToken);
+        return Ok(vehicle);
     }
 
     /// <summary>
@@ -98,32 +69,14 @@ public sealed class VehiclesController : ControllerBase
     /// </summary>
     [HttpPost("{id:guid}/drivers")]
     [ProducesResponseType(typeof(VehicleDto), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> AddAssociatedDriver(
         Guid id,
         [FromBody] AddDriverRequest request,
         CancellationToken cancellationToken)
     {
-        try
-        {
-            var userId = GetCurrentUserId();
-            var vehicle = await _vehicleService.AddAssociatedDriverAsync(id, request.Phone, userId, cancellationToken);
-            return Ok(vehicle);
-        }
-        catch (KeyNotFoundException ex)
-        {
-            return NotFound(new { error = ex.Message });
-        }
-        catch (UnauthorizedAccessException ex)
-        {
-            return StatusCode(StatusCodes.Status403Forbidden, new { error = ex.Message });
-        }
-        catch (Exception ex) when (ex is InvalidOperationException || ex is ArgumentException)
-        {
-            return BadRequest(new { error = ex.Message });
-        }
+        var userId = GetCurrentUserId();
+        var vehicle = await _vehicleService.AddAssociatedDriverAsync(id, request.Phone, userId, cancellationToken);
+        return Ok(vehicle);
     }
 
     /// <summary>
@@ -143,26 +96,13 @@ public sealed class VehiclesController : ControllerBase
     /// </summary>
     [HttpDelete("{id:guid}")]
     [ProducesResponseType(typeof(VehicleDto), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> Deactivate(
         Guid id,
         CancellationToken cancellationToken)
     {
-        try
-        {
-            var userId = GetCurrentUserId();
-            var vehicle = await _vehicleService.DeactivateVehicleAsync(id, userId, cancellationToken);
-            return Ok(vehicle);
-        }
-        catch (KeyNotFoundException ex)
-        {
-            return NotFound(new { error = ex.Message });
-        }
-        catch (UnauthorizedAccessException ex)
-        {
-            return StatusCode(StatusCodes.Status403Forbidden, new { error = ex.Message });
-        }
+        var userId = GetCurrentUserId();
+        var vehicle = await _vehicleService.DeactivateVehicleAsync(id, userId, cancellationToken);
+        return Ok(vehicle);
     }
 
     private Guid GetCurrentUserId()

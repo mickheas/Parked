@@ -171,6 +171,43 @@ public sealed class CameraService : ICameraService
         return MapToDto(camera);
     }
 
+    public async Task RecordDetectionAsync(Guid cameraId, bool success, CancellationToken ct = default)
+    {
+        var camera = await _db.Cameras.FirstOrDefaultAsync(c => c.Id == cameraId, ct);
+        if (camera == null) return;
+
+        if (success)
+        {
+            camera.FailedDetections = 0;
+            camera.LastDetectionUtc = DateTime.UtcNow;
+        }
+        else
+        {
+            camera.FailedDetections++;
+        }
+
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task<CameraHealthSummaryDto> GetCameraHealthSummaryAsync(Guid buildingId, CancellationToken ct = default)
+    {
+        var cameras = await _db.Cameras
+            .Where(c => c.BuildingId == buildingId)
+            .ToListAsync(ct);
+
+        const int highFailureThreshold = 5;
+
+        return new CameraHealthSummaryDto(
+            buildingId,
+            TotalCameras: cameras.Count,
+            OnlineCameras: cameras.Count(c => c.IsOnline),
+            OfflineCameras: cameras.Count(c => !c.IsOnline),
+            CamerasWithHighFailureRate: cameras.Count(c => c.FailedDetections >= highFailureThreshold),
+            OldestHeartbeat: cameras.Where(c => c.LastHeartbeat.HasValue).Min(c => c.LastHeartbeat),
+            NewestHeartbeat: cameras.Where(c => c.LastHeartbeat.HasValue).Max(c => c.LastHeartbeat)
+        );
+    }
+
     private static CameraDto MapToDto(Camera c)
     {
         return new CameraDto(
@@ -186,3 +223,4 @@ public sealed class CameraService : ICameraService
         );
     }
 }
+

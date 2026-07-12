@@ -8,6 +8,8 @@ using ParkingSystem.Infrastructure;
 using ParkingSystem.Infrastructure.Identity;
 using ParkingSystem.Infrastructure.Persistence;
 using ParkingSystem.API.Hubs;
+using ParkingSystem.API.Auth;
+using ParkingSystem.API.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -15,6 +17,22 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSignalR();
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowAll", policy =>
+    {
+        policy.SetIsOriginAllowed(_ => true)
+              .AllowAnyHeader()
+              .AllowAnyMethod()
+              .AllowCredentials();
+    });
+});
+
+builder.Services.AddApiRateLimiter();
+
+builder.Services.AddAuthentication()
+    .AddScheme<CameraApiKeyOptions, CameraApiKeyAuthHandler>(CameraApiKeyOptions.SchemeName, null);
+
 
 // Swagger with JWT auth support
 builder.Services.AddSwaggerGen(c =>
@@ -62,6 +80,9 @@ await RoleSeeder.SeedAsync(app.Services);
 await SeedAdminAsync(app.Services, app.Configuration);
 
 // ── Middleware pipeline ───────────────────────────────────────────────────────
+app.UseMiddleware<ExceptionHandlingMiddleware>();
+app.UseMiddleware<RequestLoggingMiddleware>();
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -69,10 +90,13 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseCors("AllowAll");
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 app.MapHub<CameraHub>("/hubs/camera");
+
 
 app.Run();
 
@@ -96,7 +120,18 @@ static async Task SeedAdminAsync(IServiceProvider services, IConfiguration confi
     var existingUser = await userManager.FindByEmailAsync(email);
     if (existingUser is not null)
     {
-        logger.LogInformation("Admin user already exists: {Email}", email);
+        logger.LogInformation("Admin user already exists: {Email}. Ensuring correct password and role.", email);
+        
+        // Force reset the password to match configuration
+        var token = await userManager.GeneratePasswordResetTokenAsync(existingUser);
+        await userManager.ResetPasswordAsync(existingUser, token, password);
+
+        // Ensure Admin role
+        if (!await userManager.IsInRoleAsync(existingUser, "Admin"))
+        {
+            await userManager.AddToRoleAsync(existingUser, "Admin");
+        }
+
         return;
     }
 

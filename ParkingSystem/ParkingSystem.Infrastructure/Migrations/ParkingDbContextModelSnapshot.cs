@@ -196,10 +196,19 @@ namespace ParkingSystem.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("ApiKeyHash")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<Guid>("BuildingId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Configuration")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("FailedDetections")
+                        .HasColumnType("int");
+
+                    b.Property<string>("FirmwareVersion")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("IpAddress")
@@ -209,6 +218,9 @@ namespace ParkingSystem.Infrastructure.Migrations
 
                     b.Property<bool>("IsOnline")
                         .HasColumnType("bit");
+
+                    b.Property<DateTime?>("LastDetectionUtc")
+                        .HasColumnType("datetime2");
 
                     b.Property<DateTime?>("LastHeartbeat")
                         .HasColumnType("datetime2");

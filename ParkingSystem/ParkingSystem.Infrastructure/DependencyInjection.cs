@@ -73,6 +73,9 @@ public static class DependencyInjection
         // ── OCR services ──────────────────────────────────────────────────────
         services.AddScoped<IOcrService, MockOcrService>();
 
+        // ── Image Storage ─────────────────────────────────────────────────────
+        services.AddScoped<IImageStorageService, ParkingSystem.Infrastructure.Storage.LocalDiskImageStorageService>();
+
         // ── Redis distributed cache ───────────────────────────────────────────
         services.AddStackExchangeRedisCache(options =>
         {
@@ -82,3 +85,4 @@ public static class DependencyInjection
         return services;
     }
 }
+
