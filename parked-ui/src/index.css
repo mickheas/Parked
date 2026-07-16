@@ -1,0 +1,206 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 0 0% 4%;
+    --foreground: 0 0% 96%;
+    --card: 0 0% 7%;
+    --card-foreground: 0 0% 98%;
+    --popover: 240 10% 3.9%;
+    --popover-foreground: 0 0% 98%;
+    --primary: 0 0% 96%;
+    --primary-foreground: 0 0% 7%;
+    --secondary: 0 0% 10%;
+    --secondary-foreground: 0 0% 98%;
+    --muted: 0 0% 10%;
+    --muted-foreground: 0 0% 62%;
+    --accent: 0 0% 13%;
+    --accent-foreground: 0 0% 98%;
+    --destructive: 0 72% 57%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 0 0% 16%;
+    --input: 0 0% 10%;
+    --ring: 0 0% 94%;
+    --radius: 0.7rem;
+  }
+
+  .light {
+    --background: 0 0% 100%;
+    --foreground: 0 0% 9%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 9%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 9%;
+    --primary: 0 0% 9%;
+    --primary-foreground: 0 0% 98%;
+    --secondary: 0 0% 96%;
+    --secondary-foreground: 0 0% 9%;
+    --muted: 0 0% 96%;
+    --muted-foreground: 0 0% 44%;
+    --accent: 0 0% 94%;
+    --accent-foreground: 0 0% 9%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 0 0% 88%;
+    --input: 0 0% 90%;
+    --ring: 0 0% 9%;
+  }
+}
+
+@layer base {
+  * {
+    border-color: hsl(var(--border));
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  body {
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
+    min-width: 320px;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+  :focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 3px; }
+}
+
+@layer components {
+  .brand { display: inline-flex; align-items: center; gap: .65rem; color: hsl(var(--foreground)); font-weight: 720; font-size: 1.1rem; letter-spacing: -.055em; }
+  .parked-mark { display: inline-grid; place-items: center; width: 25px; height: 25px; color: #111; background: transparent; }
+  .dark .parked-mark { color: #f4f4f5; }
+  .parked-mark svg { width: 18px; height: 18px; }
+  .ui-card { border: 1px solid hsl(var(--border)); background: linear-gradient(135deg, rgb(255 255 255 / .035), transparent 45%), hsl(var(--card) / .68); box-shadow: 0 1px 0 rgb(255 255 255 / .035) inset, 0 14px 35px rgb(0 0 0 / .12); }
+  .ui-card-hover { transition: border-color .2s ease, transform .2s ease, box-shadow .2s ease; }
+  .ui-card-hover:hover { border-color: rgb(142 177 255 / .3); transform: translateY(-2px); box-shadow: 0 20px 44px rgb(0 0 0 / .2); }
+  .status-dot { width: 6px; height: 6px; border-radius: 999px; background: #41d796; box-shadow: 0 0 0 4px rgb(65 215 150 / .1); }
+  .eyebrow { color: hsl(var(--muted-foreground)); font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+}
+
+/* Existing product workflows share these refinements without needing page-specific clones. */
+main .bg-card\/40, main .bg-card\/20, main .bg-card\/10 {
+  background: hsl(var(--card) / .68) !important;
+  border-color: hsl(var(--border)) !important;
+  box-shadow: 0 1px 0 rgb(255 255 255 / .025) inset, 0 12px 30px rgb(0 0 0 / .1);
+}
+main input, main select, main textarea {
+  background: rgb(5 8 14 / .42) !important;
+  border-color: rgb(177 199 255 / .12) !important;
+  color: hsl(var(--foreground));
+}
+main input::placeholder, main textarea::placeholder { color: hsl(var(--muted-foreground) / .72); }
+main input:focus, main select:focus, main textarea:focus {
+  border-color: hsl(var(--foreground) / .65) !important;
+  box-shadow: 0 0 0 3px hsl(var(--foreground) / .09) !important;
+}
+main table thead { position: sticky; top: 57px; z-index: 5; background: hsl(var(--card) / .95); backdrop-filter: blur(10px); }
+main tbody tr { transition: background-color .16s ease; }
+main tbody tr:hover { background-color: hsl(var(--foreground) / .04) !important; }
+main button.bg-foreground, main a.bg-foreground { background: hsl(var(--primary)) !important; color: hsl(var(--primary-foreground)) !important; box-shadow: none; }
+main .rounded-3xl { border-radius: .9rem; }
+
+button.bg-foreground, a.bg-foreground { background: hsl(var(--primary)) !important; color: hsl(var(--primary-foreground)) !important; }
+.min-h-screen .bg-card\/60 { background: hsl(var(--card) / .92) !important; border-color: hsl(var(--border)) !important; box-shadow: 0 24px 70px rgb(0 0 0 / .18), 0 1px 0 rgb(255 255 255 / .045) inset !important; }
+
+/* Premium Animations & Visual Effects */
+.glassmorphism {
+  background: rgba(9, 9, 11, 0.75);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.light .glassmorphism {
+  background: rgba(255, 255, 255, 0.75);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+/* Dot grid background (Better Auth style) */
+.dot-grid {
+  background-image: radial-gradient(rgba(255, 255, 255, .09) .7px, transparent .7px);
+  background-size: 26px 26px;
+}
+
+.parking-network { overflow: visible; }
+.parking-node { cursor: default; outline: none; }
+.parking-node circle:not(.node-halo) { fill: rgb(255 255 255 / .2); transition: fill .18s ease, r .18s ease; }
+.parking-node.is-open { cursor: pointer; }
+.parking-node.is-open circle:not(.node-halo) { fill: rgb(255 255 255 / .82); }
+.parking-node.is-open:hover circle:not(.node-halo), .parking-node:focus-visible circle:not(.node-halo) { fill: #fff; }
+.node-halo { fill: rgb(255 255 255 / .18); }
+.node-label { fill: rgb(255 255 255 / .62); font: 600 6px ui-sans-serif, system-ui; letter-spacing: .1em; pointer-events: none; }
+.network-label { fill: rgb(255 255 255 / .45); font: 600 6px ui-sans-serif, system-ui; letter-spacing: .11em; }
+.network-scan { stroke: rgb(255 255 255 / .5); stroke-width: 1; fill: none; }
+.network-scan text { stroke: none; fill: rgb(255 255 255 / .65); font: 700 6px ui-sans-serif, system-ui; letter-spacing: .13em; }
+
+.route-grid { background-image: radial-gradient(rgb(255 255 255 / .08) .7px, transparent .7px); background-size: 26px 26px; }
+.hero-orb { background: radial-gradient(circle, rgb(255 255 255 / .08), transparent 65%); filter: blur(4px); }
+
+.light .dot-grid, .light .route-grid { background-image: radial-gradient(rgb(0 0 0 / .09) .7px, transparent .7px); }
+.light .parking-node circle:not(.node-halo) { fill: rgb(0 0 0 / .2); }
+.light .parking-node.is-open circle:not(.node-halo) { fill: rgb(0 0 0 / .72); }
+.light .parking-node.is-open:hover circle:not(.node-halo), .light .parking-node:focus-visible circle:not(.node-halo) { fill: #000; }
+.light .node-halo { fill: rgb(0 0 0 / .12); }
+.light .node-label, .light .network-label, .light .network-scan text { fill: rgb(0 0 0 / .65); }
+.light .network-scan { stroke: rgb(0 0 0 / .45); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
+}
+
+.light .dot-grid {
+  background-image: radial-gradient(rgba(0, 0, 0, 0.05) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+/* Leaflet Overrides */
+.leaflet-container {
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius);
+  background: hsl(var(--background)) !important;
+  font-family: inherit;
+}
+
+.leaflet-bar {
+  border: 1px solid hsl(var(--border)) !important;
+  box-shadow: none !important;
+}
+
+.leaflet-bar a {
+  background-color: hsl(var(--card)) !important;
+  color: hsl(var(--foreground)) !important;
+  border-bottom: 1px solid hsl(var(--border)) !important;
+}
+
+.leaflet-bar a:hover {
+  background-color: hsl(var(--accent)) !important;
+}
+
+.leaflet-popup-content-wrapper, .leaflet-popup-tip {
+  background: hsl(var(--card)) !important;
+  color: hsl(var(--foreground)) !important;
+  border: 1px solid hsl(var(--border)) !important;
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5) !important;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: hsl(var(--border));
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--muted-foreground));
+}

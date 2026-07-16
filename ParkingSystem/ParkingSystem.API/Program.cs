@@ -68,9 +68,15 @@ var app = builder.Build();
 // ── Startup tasks ─────────────────────────────────────────────────────────────
 using (var scope = app.Services.CreateScope())
 {
-    // Apply any pending EF Core migrations automatically
     var db = scope.ServiceProvider.GetRequiredService<ParkingDbContext>();
-    await db.Database.MigrateAsync();
+    if (db.Database.ProviderName == "Microsoft.EntityFrameworkCore.Sqlite")
+    {
+        await db.Database.EnsureCreatedAsync();
+    }
+    else
+    {
+        await db.Database.MigrateAsync();
+    }
 }
 
 // Seed Identity roles
@@ -83,11 +89,8 @@ await SeedAdminAsync(app.Services, app.Configuration);
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 app.UseMiddleware<RequestLoggingMiddleware>();
 
-if (app.Environment.IsDevelopment())
-{
-    app.UseSwagger();
-    app.UseSwaggerUI();
-}
+app.UseSwagger();
+app.UseSwaggerUI();
 
 app.UseHttpsRedirection();
 app.UseCors("AllowAll");
@@ -96,6 +99,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 app.MapHub<CameraHub>("/hubs/camera");
+app.MapGet("/health", () => Results.Ok(new { status = "Healthy", time = DateTime.UtcNow }));
 
 
 app.Run();
@@ -116,7 +120,6 @@ static async Task SeedAdminAsync(IServiceProvider services, IConfiguration confi
     var email = configuration["Admin:Email"] ?? "mikyasabebe76@gmail.com";
     var password = configuration["Admin:Password"] ?? "Admin_Parked123!";
 
-    // Check if the admin user already exists
     var existingUser = await userManager.FindByEmailAsync(email);
     if (existingUser is not null)
     {
@@ -130,6 +133,25 @@ static async Task SeedAdminAsync(IServiceProvider services, IConfiguration confi
         if (!await userManager.IsInRoleAsync(existingUser, "Admin"))
         {
             await userManager.AddToRoleAsync(existingUser, "Admin");
+        }
+
+        // Ensure DomainUser exists
+        var existingDomainUser = await db.DomainUsers.FindAsync(existingUser.Id);
+        if (existingDomainUser is null)
+        {
+            var adminDomainUser = new User
+            {
+                Id = existingUser.Id,
+                FullName = existingUser.FullName,
+                Email = existingUser.Email!,
+                Phone = existingUser.PhoneNumber ?? string.Empty,
+                VehiclePlateNumber = string.Empty,
+                WalletBalance = 0m,
+                Role = UserRole.Admin
+            };
+            db.DomainUsers.Add(adminDomainUser);
+            await db.SaveChangesAsync();
+            logger.LogInformation("Admin user added back to DomainUsers: {Email}", email);
         }
 
         return;

@@ -2,9 +2,16 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using ParkingSystem.API.Auth;
 using ParkingSystem.Application.Cameras;
 using ParkingSystem.Application.Cameras.Contracts;
+using ParkingSystem.Application.Common.Interfaces;
+using ParkingSystem.Domain.Entities;
+using System;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace ParkingSystem.API.Controllers;
 
@@ -16,11 +23,16 @@ public sealed class CamerasController : ControllerBase
 {
     private readonly ICameraService _cameraService;
     private readonly ICameraEventProcessor _eventProcessor;
+    private readonly IParkingDbContext _db;
 
-    public CamerasController(ICameraService cameraService, ICameraEventProcessor eventProcessor)
+    public CamerasController(
+        ICameraService cameraService,
+        ICameraEventProcessor eventProcessor,
+        IParkingDbContext db)
     {
         _cameraService = cameraService;
         _eventProcessor = eventProcessor;
+        _db = db;
     }
 
     [HttpPost]
@@ -77,11 +89,46 @@ public sealed class CamerasController : ControllerBase
     [ProducesResponseType(typeof(DetectionResult), StatusCodes.Status200OK)]
     public async Task<IActionResult> ReportDetection(Guid id, [FromBody] DetectionRequest request, CancellationToken ct)
     {
+        if (Request.Headers.TryGetValue("Idempotency-Key", out var keyHeader) && 
+            Guid.TryParse(keyHeader, out var key))
+        {
+            var existing = await _db.Detections.FirstOrDefaultAsync(d => d.Id == key, ct);
+            if (existing != null)
+            {
+                if (!string.IsNullOrEmpty(existing.ResponseJson))
+                {
+                    var cachedResult = JsonSerializer.Deserialize<DetectionResult>(existing.ResponseJson);
+                    if (cachedResult != null)
+                    {
+                        return Ok(cachedResult);
+                    }
+                }
+                return Ok(new DetectionResult(true, existing.LicensePlate, 1.0, null, null, key.ToString()));
+            }
+        }
+
         var result = await _eventProcessor.ProcessEntryDetectionAsync(id, request, ct);
         if (!result.Success)
         {
             return BadRequest(result);
         }
+
+        if (Request.Headers.TryGetValue("Idempotency-Key", out var savedKeyHeader) && 
+            Guid.TryParse(savedKeyHeader, out var savedKey))
+        {
+            var detection = new Detection
+            {
+                Id = savedKey,
+                CameraId = id,
+                LicensePlate = result.LicensePlate ?? "UNKNOWN",
+                Timestamp = request.CapturedAtUtc,
+                Type = "ENTRY",
+                ResponseJson = JsonSerializer.Serialize(result)
+            };
+            _db.Detections.Add(detection);
+            await _db.SaveChangesAsync(ct);
+        }
+
         return Ok(result);
     }
 
@@ -94,11 +141,46 @@ public sealed class CamerasController : ControllerBase
     [ProducesResponseType(typeof(DetectionResult), StatusCodes.Status200OK)]
     public async Task<IActionResult> ReportDeparture(Guid id, [FromBody] DetectionRequest request, CancellationToken ct)
     {
+        if (Request.Headers.TryGetValue("Idempotency-Key", out var keyHeader) && 
+            Guid.TryParse(keyHeader, out var key))
+        {
+            var existing = await _db.Detections.FirstOrDefaultAsync(d => d.Id == key, ct);
+            if (existing != null)
+            {
+                if (!string.IsNullOrEmpty(existing.ResponseJson))
+                {
+                    var cachedResult = JsonSerializer.Deserialize<DetectionResult>(existing.ResponseJson);
+                    if (cachedResult != null)
+                    {
+                        return Ok(cachedResult);
+                    }
+                }
+                return Ok(new DetectionResult(true, existing.LicensePlate, 1.0, null, null, key.ToString()));
+            }
+        }
+
         var result = await _eventProcessor.ProcessDepartureDetectionAsync(id, request, ct);
         if (!result.Success)
         {
             return BadRequest(result);
         }
+
+        if (Request.Headers.TryGetValue("Idempotency-Key", out var savedKeyHeader) && 
+            Guid.TryParse(savedKeyHeader, out var savedKey))
+        {
+            var detection = new Detection
+            {
+                Id = savedKey,
+                CameraId = id,
+                LicensePlate = result.LicensePlate ?? "UNKNOWN",
+                Timestamp = request.CapturedAtUtc,
+                Type = "EXIT",
+                ResponseJson = JsonSerializer.Serialize(result)
+            };
+            _db.Detections.Add(detection);
+            await _db.SaveChangesAsync(ct);
+        }
+
         return Ok(result);
     }
 }

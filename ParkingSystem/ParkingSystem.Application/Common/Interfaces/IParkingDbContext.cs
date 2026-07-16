@@ -16,6 +16,7 @@ public interface IParkingDbContext
     DbSet<Transaction> Transactions { get; }
     DbSet<User> DomainUsers { get; }
     DbSet<VehicleDriver> VehicleDrivers { get; }
+    DbSet<Detection> Detections { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

@@ -20,9 +20,17 @@ public sealed class BuildingService : IBuildingService
 
     public async Task<BuildingDto> CreateBuildingAsync(CreateBuildingRequest request, Guid ownerId, CancellationToken ct = default)
     {
-        // 1. Geocode address
-        var location = await _searchService.GeocodeAddressAsync(request.Address, ct) 
-                       ?? new GeoLocation(0, 0);
+        // 1. Resolve location (supplied coordinates or geocode fallback)
+        GeoLocation location;
+        if (request.Latitude.HasValue && request.Longitude.HasValue)
+        {
+            location = new GeoLocation(request.Latitude.Value, request.Longitude.Value);
+        }
+        else
+        {
+            location = await _searchService.GeocodeAddressAsync(request.Address, ct) 
+                           ?? new GeoLocation(0, 0);
+        }
 
         // 2. Set default price (40.00m ETB) if not provided
         var price = request.PricePerHour ?? 40.00m;

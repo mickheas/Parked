@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
 using ParkingSystem.Application.Auth;
 using ParkingSystem.Application.Common.Interfaces;
+using ParkingSystem.Application.Payments;
 using ParkingSystem.Infrastructure.Auth;
 using ParkingSystem.Infrastructure.Identity;
 using ParkingSystem.Infrastructure.Ocr;
@@ -21,12 +22,22 @@ public static class DependencyInjection
         IConfiguration configuration)
     {
         // ── Database ──────────────────────────────────────────────────────────
+        var provider = configuration["DatabaseProvider"] ?? "SQLite";
         var connectionString = configuration.GetConnectionString("DefaultConnection");
-        if (string.IsNullOrWhiteSpace(connectionString))
-            throw new InvalidOperationException("Connection string 'DefaultConnection' is not configured.");
 
         services.AddDbContext<ParkingDbContext>(options =>
-            options.UseSqlServer(connectionString));
+        {
+            if (provider.Equals("PostgreSQL", StringComparison.OrdinalIgnoreCase))
+            {
+                if (string.IsNullOrWhiteSpace(connectionString))
+                    throw new InvalidOperationException("Connection string 'DefaultConnection' is not configured.");
+                options.UseNpgsql(connectionString);
+            }
+            else
+            {
+                options.UseSqlite(connectionString ?? "Data Source=parked.db");
+            }
+        });
 
         services.AddScoped<IParkingDbContext>(
             provider => provider.GetRequiredService<ParkingDbContext>());
@@ -73,14 +84,14 @@ public static class DependencyInjection
         // ── OCR services ──────────────────────────────────────────────────────
         services.AddScoped<IOcrService, MockOcrService>();
 
+        // ── Payment services ──────────────────────────────────────────────────
+        services.AddScoped<IPaymentService, ParkingSystem.Infrastructure.Payments.MockPaymentService>();
+
         // ── Image Storage ─────────────────────────────────────────────────────
         services.AddScoped<IImageStorageService, ParkingSystem.Infrastructure.Storage.LocalDiskImageStorageService>();
 
-        // ── Redis distributed cache ───────────────────────────────────────────
-        services.AddStackExchangeRedisCache(options =>
-        {
-            options.Configuration = configuration.GetConnectionString("Redis");
-        });
+        // ── In-memory cache (swap for Redis in production) ────────────────────
+        services.AddDistributedMemoryCache();
 
         return services;
     }

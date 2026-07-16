@@ -26,10 +26,22 @@ public sealed class ParkingDbContext : IdentityDbContext<ApplicationUser, Identi
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<User> DomainUsers => Set<User>();
     public DbSet<VehicleDriver> VehicleDrivers => Set<VehicleDriver>();
+    public DbSet<Detection> Detections => Set<Detection>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+
+        builder.Entity<Detection>(d =>
+        {
+            d.HasKey(x => x.Id);
+            d.Property(x => x.LicensePlate).HasMaxLength(32).IsRequired();
+            d.Property(x => x.Type).HasMaxLength(10).IsRequired();
+            d.HasOne(x => x.Camera)
+                .WithMany()
+                .HasForeignKey(x => x.CameraId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
 
         builder.Entity<Building>(b =>
         {
