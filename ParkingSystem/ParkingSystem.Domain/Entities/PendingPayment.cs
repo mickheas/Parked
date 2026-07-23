@@ -17,6 +17,10 @@ public sealed class PendingPayment : Entity
 
     public string? InvoiceReference { get; set; }
 
+    public string? GatewayReferenceId { get; set; }
+
+    public string? CheckoutUrl { get; set; }
+
     public PaymentStatus Status { get; set; }
 
     public int RemindersSent { get; set; }

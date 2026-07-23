@@ -213,11 +213,25 @@ public sealed class SessionService : ISessionService
 
     public async Task<IEnumerable<SessionDto>> GetActiveSessionsAsync(Guid userId, CancellationToken ct)
     {
+        // 1. Get owned vehicles
+        var ownedVehicles = await _db.Vehicles
+            .Where(v => v.UserId == userId && v.IsActive)
+            .Select(v => v.Id)
+            .ToListAsync(ct);
+
+        // 2. Get associated vehicles
+        var associatedVehicles = await _db.VehicleDrivers
+            .Where(vd => vd.DriverId == userId && vd.Vehicle!.IsActive)
+            .Select(vd => vd.VehicleId)
+            .ToListAsync(ct);
+
+        var allVehicleIds = ownedVehicles.Union(associatedVehicles).Distinct().ToList();
+
         var sessions = await _db.ParkingSessions
             .Include(s => s.Vehicle)
             .Include(s => s.Space)
                 .ThenInclude(s => s!.Building)
-            .Where(s => s.UserId == userId && s.ExitTimeUtc == null)
+            .Where(s => allVehicleIds.Contains(s.VehicleId) && s.ExitTimeUtc == null)
             .OrderByDescending(s => s.EntryTimeUtc)
             .ToListAsync(ct);
 
@@ -226,11 +240,25 @@ public sealed class SessionService : ISessionService
 
     public async Task<IEnumerable<SessionDto>> GetSessionHistoryAsync(Guid userId, int page, int pageSize, CancellationToken ct)
     {
+        // 1. Get owned vehicles
+        var ownedVehicles = await _db.Vehicles
+            .Where(v => v.UserId == userId && v.IsActive)
+            .Select(v => v.Id)
+            .ToListAsync(ct);
+
+        // 2. Get associated vehicles
+        var associatedVehicles = await _db.VehicleDrivers
+            .Where(vd => vd.DriverId == userId && vd.Vehicle!.IsActive)
+            .Select(vd => vd.VehicleId)
+            .ToListAsync(ct);
+
+        var allVehicleIds = ownedVehicles.Union(associatedVehicles).Distinct().ToList();
+
         var sessions = await _db.ParkingSessions
             .Include(s => s.Vehicle)
             .Include(s => s.Space)
                 .ThenInclude(s => s!.Building)
-            .Where(s => s.UserId == userId && s.ExitTimeUtc != null)
+            .Where(s => allVehicleIds.Contains(s.VehicleId) && s.ExitTimeUtc != null)
             .OrderByDescending(s => s.ExitTimeUtc)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)

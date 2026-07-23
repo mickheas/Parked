@@ -149,6 +149,16 @@ public sealed class BuildingService : IBuildingService
         return buildings.Select(MapToDto);
     }
 
+    public async Task<IEnumerable<BuildingDto>> GetAllBuildingsAsync(CancellationToken ct = default)
+    {
+        var buildings = await _context.Buildings
+            .Include(b => b.ParkingSpaces)
+            .Where(b => b.IsActive)
+            .ToListAsync(ct);
+
+        return buildings.Select(MapToDto);
+    }
+
     public async Task<IEnumerable<ParkingSpaceDto>> GetAvailableSpacesAsync(Guid buildingId, CancellationToken ct = default)
     {
         var spaces = await _context.ParkingSpaces

@@ -2,205 +2,406 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ─────────────────────────────────────────────────────────────────────────────
+   DESIGN TOKENS  (better-auth aesthetic — dark-first, zinc-neutral palette)
+   ───────────────────────────────────────────────────────────────────────── */
 @layer base {
   :root {
-    --background: 0 0% 4%;
-    --foreground: 0 0% 96%;
-    --card: 0 0% 7%;
-    --card-foreground: 0 0% 98%;
-    --popover: 240 10% 3.9%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 0 0% 96%;
-    --primary-foreground: 0 0% 7%;
-    --secondary: 0 0% 10%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 0 0% 10%;
-    --muted-foreground: 0 0% 62%;
-    --accent: 0 0% 13%;
-    --accent-foreground: 0 0% 98%;
-    --destructive: 0 72% 57%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 16%;
-    --input: 0 0% 10%;
-    --ring: 0 0% 94%;
-    --radius: 0.7rem;
+    /* ── Core palette ── */
+    --void:            #09090b;   /* zinc-950 — page background */
+    --surface:         #111113;   /* zinc-900/80 equiv — elevated card */
+    --surface-sunken:  #0d0d0f;   /* subtle inset / input background */
+
+    /* ── Border ── */
+    --border:          rgba(255,255,255,0.08);
+    --border-strong:   rgba(255,255,255,0.14);
+
+    /* ── Typography ── */
+    --ink:             #fafafa;   /* zinc-50 */
+    --ink-muted:       #a1a1aa;   /* zinc-400 */
+    --ink-faint:       #71717a;   /* zinc-500 */
+
+    /* ── Status tokens ── */
+    --signal:  #3b82f6;   /* blue-500  */
+    --vacant:  #22c55e;   /* green-500 */
+    --caution: #f59e0b;   /* amber-500 */
+    --alert:   #ef4444;   /* red-500   */
+
+    /* ── Geometry ── */
+    --radius-sm:   6px;
+    --radius-md:   10px;
+    --radius-lg:   14px;
+    --radius-full: 9999px;
+
+    /* ── Typography ── */
+    --font-sans: 'Geist', 'Inter', system-ui, -apple-system, sans-serif;
+    --font-mono: 'Geist Mono', 'JetBrains Mono', ui-monospace, monospace;
+
+    /* ── Easing ── */
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+    /* ── Component tokens ── */
+    --input-height: 36px;
+    --focus-ring: 0 0 0 3px rgba(250,250,250,0.15);
   }
 
-  .light {
-    --background: 0 0% 100%;
-    --foreground: 0 0% 9%;
-    --card: 0 0% 100%;
-    --card-foreground: 0 0% 9%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 9%;
-    --primary: 0 0% 9%;
-    --primary-foreground: 0 0% 98%;
-    --secondary: 0 0% 96%;
-    --secondary-foreground: 0 0% 9%;
-    --muted: 0 0% 96%;
-    --muted-foreground: 0 0% 44%;
-    --accent: 0 0% 94%;
-    --accent-foreground: 0 0% 9%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 88%;
-    --input: 0 0% 90%;
-    --ring: 0 0% 9%;
+  /* ── Light mode overrides ── */
+  [data-theme="light"], .light {
+    --void:            #ffffff;
+    --surface:         #fafafa;
+    --surface-sunken:  #f4f4f5;
+    --border:          rgba(0,0,0,0.08);
+    --border-strong:   rgba(0,0,0,0.14);
+    --ink:             #09090b;
+    --ink-muted:       #71717a;
+    --ink-faint:       #a1a1aa;
   }
 }
 
+/* ─────────────────────────────────────────────────────────────────────────────
+   BASE RESETS
+   ───────────────────────────────────────────────────────────────────────── */
 @layer base {
   * {
-    border-color: hsl(var(--border));
-    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    border-color: var(--border);
+    font-family: var(--font-sans);
+    box-sizing: border-box;
   }
+
+  html {
+    font-size: 16px;
+    -webkit-text-size-adjust: 100%;
+  }
+
   body {
-    background-color: hsl(var(--background));
-    color: hsl(var(--foreground));
+    background-color: var(--void);
+    color: var(--ink);
     min-width: 320px;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
   }
-  button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
-  :focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 3px; }
+
+  /* Remove tap highlights */
+  button, a, input, select, textarea {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Default inputs */
+  input, select, textarea {
+    color: var(--ink);
+    background-color: var(--surface-sunken);
+  }
+
+  /* Global focus ring */
+  :focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+
+  /* Headings */
+  h1, h2, h3, h4, h5, h6 {
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    color: var(--ink);
+    line-height: 1.25;
+  }
 }
 
+/* ─────────────────────────────────────────────────────────────────────────────
+   COMPONENT LAYER — reusable class patterns for the design system
+   ───────────────────────────────────────────────────────────────────────── */
 @layer components {
-  .brand { display: inline-flex; align-items: center; gap: .65rem; color: hsl(var(--foreground)); font-weight: 720; font-size: 1.1rem; letter-spacing: -.055em; }
-  .parked-mark { display: inline-grid; place-items: center; width: 25px; height: 25px; color: #111; background: transparent; }
-  .dark .parked-mark { color: #f4f4f5; }
-  .parked-mark svg { width: 18px; height: 18px; }
-  .ui-card { border: 1px solid hsl(var(--border)); background: linear-gradient(135deg, rgb(255 255 255 / .035), transparent 45%), hsl(var(--card) / .68); box-shadow: 0 1px 0 rgb(255 255 255 / .035) inset, 0 14px 35px rgb(0 0 0 / .12); }
-  .ui-card-hover { transition: border-color .2s ease, transform .2s ease, box-shadow .2s ease; }
-  .ui-card-hover:hover { border-color: rgb(142 177 255 / .3); transform: translateY(-2px); box-shadow: 0 20px 44px rgb(0 0 0 / .2); }
-  .status-dot { width: 6px; height: 6px; border-radius: 999px; background: #41d796; box-shadow: 0 0 0 4px rgb(65 215 150 / .1); }
-  .eyebrow { color: hsl(var(--muted-foreground)); font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+
+  /* ── Buttons ────────────────────────────────────────────────────────────── */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 font-medium transition select-none;
+    @apply rounded-[var(--radius-sm)] text-[13px] leading-none;
+    @apply disabled:opacity-40 disabled:pointer-events-none;
+    height: var(--input-height);
+    padding: 0 14px;
+    white-space: nowrap;
+  }
+
+  /* Primary — solid white on dark, or black on light */
+  .btn-primary {
+    @apply btn;
+    background-color: var(--ink);
+    color: var(--void);
+  }
+  .btn-primary:hover:not(:disabled) {
+    opacity: 0.9;
+  }
+  .btn-primary:active:not(:disabled) {
+    opacity: 0.8;
+    transform: scale(0.985);
+  }
+
+  /* Secondary/Outline */
+  .btn-secondary {
+    @apply btn;
+    background-color: var(--surface-sunken);
+    color: var(--ink-muted);
+    border: 1px solid var(--border);
+  }
+  .btn-secondary:hover:not(:disabled) {
+    border-color: var(--border-strong);
+    color: var(--ink);
+    background-color: var(--surface);
+  }
+  .btn-secondary:active:not(:disabled) {
+    transform: scale(0.985);
+  }
+
+  /* Ghost */
+  .btn-ghost {
+    @apply btn;
+    background: transparent;
+    color: var(--ink-muted);
+  }
+  .btn-ghost:hover:not(:disabled) {
+    background-color: var(--surface-sunken);
+    color: var(--ink);
+  }
+
+  /* Destructive */
+  .btn-destructive {
+    @apply btn;
+    background-color: var(--alert);
+    color: #fff;
+  }
+  .btn-destructive:hover:not(:disabled) {
+    opacity: 0.9;
+  }
+
+  /* ── Inputs ─────────────────────────────────────────────────────────────── */
+  .input {
+    @apply w-full rounded-[var(--radius-sm)] border text-[13px] outline-none transition;
+    background-color: var(--surface-sunken);
+    border-color: var(--border);
+    color: var(--ink);
+    height: var(--input-height);
+    padding: 0 12px;
+  }
+  .input:focus {
+    border-color: var(--border-strong);
+    box-shadow: var(--focus-ring);
+  }
+  .input::placeholder {
+    color: var(--ink-faint);
+  }
+
+  .input-with-icon {
+    @apply input pl-9;
+  }
+
+  /* ── Cards ──────────────────────────────────────────────────────────────── */
+  .card {
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 20px;
+  }
+
+  .card-subtle {
+    background-color: color-mix(in srgb, var(--surface) 50%, transparent);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 20px;
+  }
+
+  /* ── Labels ─────────────────────────────────────────────────────────────── */
+  .label {
+    @apply block text-[12px] font-medium mb-1.5;
+    color: var(--ink-muted);
+  }
+
+  /* ── Section headings ───────────────────────────────────────────────────── */
+  .section-title {
+    @apply text-[11px] font-bold uppercase tracking-[0.1em];
+    color: var(--ink-faint);
+  }
+
+  /* ── Page header ────────────────────────────────────────────────────────── */
+  .page-header {
+    @apply flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 border-b;
+    border-color: var(--border);
+    margin-bottom: 24px;
+  }
+  .page-title {
+    @apply text-[18px] font-semibold tracking-tight;
+    color: var(--ink);
+  }
+  .page-sub {
+    @apply text-[13px] mt-0.5;
+    color: var(--ink-muted);
+  }
+
+  /* ── Badge ──────────────────────────────────────────────────────────────── */
+  .badge {
+    @apply inline-flex items-center gap-1 rounded-full text-[11px] font-semibold px-2.5 py-0.5;
+  }
+  .badge-default  { @apply badge bg-[var(--surface-sunken)] text-[var(--ink-muted)] border border-[var(--border)]; }
+  .badge-success  { @apply badge text-green-400; background-color: color-mix(in srgb, var(--vacant) 12%, transparent); }
+  .badge-warning  { @apply badge text-amber-400; background-color: color-mix(in srgb, var(--caution) 12%, transparent); }
+  .badge-error    { @apply badge text-red-400; background-color: color-mix(in srgb, var(--alert) 12%, transparent); }
+  .badge-info     { @apply badge text-blue-400; background-color: color-mix(in srgb, var(--signal) 12%, transparent); }
+
+  /* ── Status dots ────────────────────────────────────────────────────────── */
+  .dot-live { @apply w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse; }
+  .dot-idle { @apply w-1.5 h-1.5 rounded-full bg-amber-400; }
+  .dot-off  { @apply w-1.5 h-1.5 rounded-full bg-zinc-600; }
+
+  /* ── Table ──────────────────────────────────────────────────────────────── */
+  .table-wrapper {
+    @apply rounded-[var(--radius-lg)] border overflow-hidden;
+    border-color: var(--border);
+  }
+  .table-base {
+    @apply w-full text-[13px] text-left border-collapse;
+  }
+  .table-base thead tr {
+    border-bottom: 1px solid var(--border);
+  }
+  .table-base thead th {
+    @apply px-4 py-3 font-medium;
+    color: var(--ink-muted);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    background-color: color-mix(in srgb, var(--surface-sunken) 60%, transparent);
+  }
+  .table-base tbody tr {
+    border-bottom: 1px solid var(--border);
+    transition: background 150ms;
+  }
+  .table-base tbody tr:last-child {
+    border-bottom: none;
+  }
+  .table-base tbody tr:hover {
+    background-color: color-mix(in srgb, var(--surface-sunken) 60%, transparent);
+  }
+  .table-base td {
+    @apply px-4 py-3;
+  }
+
+  /* ── Form field wrapper ─────────────────────────────────────────────────── */
+  .field {
+    @apply space-y-1.5;
+  }
+
+  /* ── Alert / Notice banners ─────────────────────────────────────────────── */
+  .alert-error   { @apply flex items-start gap-2.5 rounded-[var(--radius-md)] p-3 text-[13px] border text-red-400; background-color: color-mix(in srgb, var(--alert) 8%, transparent); border-color: color-mix(in srgb, var(--alert) 20%, transparent); }
+  .alert-success { @apply flex items-start gap-2.5 rounded-[var(--radius-md)] p-3 text-[13px] border text-green-400; background-color: color-mix(in srgb, var(--vacant) 8%, transparent); border-color: color-mix(in srgb, var(--vacant) 20%, transparent); }
+  .alert-info    { @apply flex items-start gap-2.5 rounded-[var(--radius-md)] p-3 text-[13px] border text-blue-400; background-color: color-mix(in srgb, var(--signal) 8%, transparent); border-color: color-mix(in srgb, var(--signal) 20%, transparent); }
+  .alert-warning { @apply flex items-start gap-2.5 rounded-[var(--radius-md)] p-3 text-[13px] border text-amber-400; background-color: color-mix(in srgb, var(--caution) 8%, transparent); border-color: color-mix(in srgb, var(--caution) 20%, transparent); }
+
+  /* ── Tab strip ──────────────────────────────────────────────────────────── */
+  .tab-strip {
+    @apply flex items-center gap-1 border-b;
+    border-color: var(--border);
+  }
+  .tab-item {
+    @apply flex items-center gap-1.5 px-3 py-2.5 text-[13px] font-medium border-b-2 border-transparent transition;
+    color: var(--ink-muted);
+  }
+  .tab-item:hover { color: var(--ink); }
+  .tab-item.active {
+    color: var(--ink);
+    border-color: var(--ink);
+    font-weight: 600;
+  }
+
+  /* ── Modal backdrop ─────────────────────────────────────────────────────── */
+  .modal-backdrop {
+    @apply fixed inset-0 z-50 flex items-center justify-center p-4;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(6px);
+  }
+  .modal-panel {
+    @apply relative w-full max-w-md rounded-[var(--radius-lg)] p-6 shadow-2xl;
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+  }
+
+  /* ── Divider ────────────────────────────────────────────────────────────── */
+  .divider {
+    @apply border-t;
+    border-color: var(--border);
+  }
+
+  /* ── Skeleton / loading placeholder ────────────────────────────────────── */
+  .skeleton {
+    @apply rounded animate-pulse;
+    background-color: var(--surface-sunken);
+  }
+
+  /* ── Spinner ────────────────────────────────────────────────────────────── */
+  .spinner {
+    @apply rounded-full border-2 border-t-transparent animate-spin;
+    border-color: var(--border-strong);
+    border-top-color: transparent;
+  }
 }
 
-/* Existing product workflows share these refinements without needing page-specific clones. */
-main .bg-card\/40, main .bg-card\/20, main .bg-card\/10 {
-  background: hsl(var(--card) / .68) !important;
-  border-color: hsl(var(--border)) !important;
-  box-shadow: 0 1px 0 rgb(255 255 255 / .025) inset, 0 12px 30px rgb(0 0 0 / .1);
-}
-main input, main select, main textarea {
-  background: rgb(5 8 14 / .42) !important;
-  border-color: rgb(177 199 255 / .12) !important;
-  color: hsl(var(--foreground));
-}
-main input::placeholder, main textarea::placeholder { color: hsl(var(--muted-foreground) / .72); }
-main input:focus, main select:focus, main textarea:focus {
-  border-color: hsl(var(--foreground) / .65) !important;
-  box-shadow: 0 0 0 3px hsl(var(--foreground) / .09) !important;
-}
-main table thead { position: sticky; top: 57px; z-index: 5; background: hsl(var(--card) / .95); backdrop-filter: blur(10px); }
-main tbody tr { transition: background-color .16s ease; }
-main tbody tr:hover { background-color: hsl(var(--foreground) / .04) !important; }
-main button.bg-foreground, main a.bg-foreground { background: hsl(var(--primary)) !important; color: hsl(var(--primary-foreground)) !important; box-shadow: none; }
-main .rounded-3xl { border-radius: .9rem; }
+/* ─────────────────────────────────────────────────────────────────────────────
+   UTILITY OVERRIDES
+   ───────────────────────────────────────────────────────────────────────── */
+@layer utilities {
+  .font-mono-data {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
 
-button.bg-foreground, a.bg-foreground { background: hsl(var(--primary)) !important; color: hsl(var(--primary-foreground)) !important; }
-.min-h-screen .bg-card\/60 { background: hsl(var(--card) / .92) !important; border-color: hsl(var(--border)) !important; box-shadow: 0 24px 70px rgb(0 0 0 / .18), 0 1px 0 rgb(255 255 255 / .045) inset !important; }
+  .text-balance { text-wrap: balance; }
 
-/* Premium Animations & Visual Effects */
-.glassmorphism {
-  background: rgba(9, 9, 11, 0.75);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  /* Auth page background: subtle dot grid */
+  .auth-bg {
+    background-color: var(--void);
+    background-image: radial-gradient(circle, var(--border-strong) 1px, transparent 1px);
+    background-size: 28px 28px;
+  }
 }
 
-.light .glassmorphism {
-  background: rgba(255, 255, 255, 0.75);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(0, 0, 0, 0.05);
-}
-
-/* Dot grid background (Better Auth style) */
-.dot-grid {
-  background-image: radial-gradient(rgba(255, 255, 255, .09) .7px, transparent .7px);
-  background-size: 26px 26px;
-}
-
-.parking-network { overflow: visible; }
-.parking-node { cursor: default; outline: none; }
-.parking-node circle:not(.node-halo) { fill: rgb(255 255 255 / .2); transition: fill .18s ease, r .18s ease; }
-.parking-node.is-open { cursor: pointer; }
-.parking-node.is-open circle:not(.node-halo) { fill: rgb(255 255 255 / .82); }
-.parking-node.is-open:hover circle:not(.node-halo), .parking-node:focus-visible circle:not(.node-halo) { fill: #fff; }
-.node-halo { fill: rgb(255 255 255 / .18); }
-.node-label { fill: rgb(255 255 255 / .62); font: 600 6px ui-sans-serif, system-ui; letter-spacing: .1em; pointer-events: none; }
-.network-label { fill: rgb(255 255 255 / .45); font: 600 6px ui-sans-serif, system-ui; letter-spacing: .11em; }
-.network-scan { stroke: rgb(255 255 255 / .5); stroke-width: 1; fill: none; }
-.network-scan text { stroke: none; fill: rgb(255 255 255 / .65); font: 700 6px ui-sans-serif, system-ui; letter-spacing: .13em; }
-
-.route-grid { background-image: radial-gradient(rgb(255 255 255 / .08) .7px, transparent .7px); background-size: 26px 26px; }
-.hero-orb { background: radial-gradient(circle, rgb(255 255 255 / .08), transparent 65%); filter: blur(4px); }
-
-.light .dot-grid, .light .route-grid { background-image: radial-gradient(rgb(0 0 0 / .09) .7px, transparent .7px); }
-.light .parking-node circle:not(.node-halo) { fill: rgb(0 0 0 / .2); }
-.light .parking-node.is-open circle:not(.node-halo) { fill: rgb(0 0 0 / .72); }
-.light .parking-node.is-open:hover circle:not(.node-halo), .light .parking-node:focus-visible circle:not(.node-halo) { fill: #000; }
-.light .node-halo { fill: rgb(0 0 0 / .12); }
-.light .node-label, .light .network-label, .light .network-scan text { fill: rgb(0 0 0 / .65); }
-.light .network-scan { stroke: rgb(0 0 0 / .45); }
-
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
-}
-
-.light .dot-grid {
-  background-image: radial-gradient(rgba(0, 0, 0, 0.05) 1px, transparent 1px);
-  background-size: 24px 24px;
-}
-
-/* Leaflet Overrides */
+/* ─────────────────────────────────────────────────────────────────────────────
+   LEAFLET MAP OVERRIDES
+   ───────────────────────────────────────────────────────────────────────── */
 .leaflet-container {
   width: 100%;
   height: 100%;
-  border-radius: var(--radius);
-  background: hsl(var(--background)) !important;
-  font-family: inherit;
+  border-radius: var(--radius-md);
+  background: var(--void) !important;
+  font-family: var(--font-sans);
+}
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: var(--surface) !important;
+  color: var(--ink) !important;
+  border: 1px solid var(--border) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4) !important;
+}
+.leaflet-control-attribution {
+  background: color-mix(in srgb, var(--surface) 80%, transparent) !important;
+  color: var(--ink-faint) !important;
+  font-size: 10px !important;
+  border-radius: 4px !important;
 }
 
-.leaflet-bar {
-  border: 1px solid hsl(var(--border)) !important;
-  box-shadow: none !important;
-}
+/* ─────────────────────────────────────────────────────────────────────────────
+   SCROLLBARS
+   ───────────────────────────────────────────────────────────────────────── */
+::-webkit-scrollbar          { width: 5px; height: 5px; }
+::-webkit-scrollbar-track    { background: transparent; }
+::-webkit-scrollbar-thumb    { background: var(--border-strong); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--ink-muted); }
 
-.leaflet-bar a {
-  background-color: hsl(var(--card)) !important;
-  color: hsl(var(--foreground)) !important;
-  border-bottom: 1px solid hsl(var(--border)) !important;
-}
-
-.leaflet-bar a:hover {
-  background-color: hsl(var(--accent)) !important;
-}
-
-.leaflet-popup-content-wrapper, .leaflet-popup-tip {
-  background: hsl(var(--card)) !important;
-  color: hsl(var(--foreground)) !important;
-  border: 1px solid hsl(var(--border)) !important;
-  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5) !important;
-}
-
-/* Custom Scrollbar */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background: hsl(var(--border));
-  border-radius: 3px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: hsl(var(--muted-foreground));
+/* ─────────────────────────────────────────────────────────────────────────────
+   REDUCED MOTION
+   ───────────────────────────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

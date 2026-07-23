@@ -23,7 +23,7 @@ public sealed class BuildingsController : ControllerBase
     /// Creates a new building (BuildingOwner or Admin only).
     /// </summary>
     [HttpPost]
-    [Authorize(Roles = "BuildingOwner,Admin")]
+    [Authorize(Roles = "Admin,BuildingOwner")]
     [ProducesResponseType(typeof(BuildingDto), StatusCodes.Status201Created)]
     public async Task<IActionResult> Create(
         [FromBody] CreateBuildingRequest request,
@@ -38,7 +38,7 @@ public sealed class BuildingsController : ControllerBase
     /// Updates an existing building (BuildingOwner or Admin only).
     /// </summary>
     [HttpPut("{id:guid}")]
-    [Authorize(Roles = "BuildingOwner,Admin")]
+    [Authorize(Roles = "Admin,BuildingOwner")]
     [ProducesResponseType(typeof(BuildingDto), StatusCodes.Status200OK)]
     public async Task<IActionResult> Update(
         Guid id,
@@ -54,7 +54,7 @@ public sealed class BuildingsController : ControllerBase
     /// Bulk adds parking spaces to a building (BuildingOwner or Admin only).
     /// </summary>
     [HttpPost("{id:guid}/spaces")]
-    [Authorize(Roles = "BuildingOwner,Admin")]
+    [Authorize(Roles = "Admin,BuildingOwner")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     public async Task<IActionResult> AddSpaces(
         Guid id,
@@ -71,15 +71,18 @@ public sealed class BuildingsController : ControllerBase
     }
 
     /// <summary>
-    /// Lists all buildings owned by the authenticated owner (BuildingOwner or Admin only).
+    /// Lists all buildings owned by the authenticated owner or all buildings if Admin.
     /// </summary>
     [HttpGet("my")]
-    [Authorize(Roles = "BuildingOwner,Admin")]
+    [Authorize(Roles = "Admin,BuildingOwner")]
     [ProducesResponseType(typeof(IEnumerable<BuildingDto>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetMyBuildings(CancellationToken cancellationToken)
     {
         var userId = GetCurrentUserId();
-        var buildings = await _buildingService.GetBuildingsByOwnerAsync(userId, cancellationToken);
+        var isAdmin = User.IsInRole("Admin");
+        var buildings = isAdmin 
+            ? await _buildingService.GetAllBuildingsAsync(cancellationToken)
+            : await _buildingService.GetBuildingsByOwnerAsync(userId, cancellationToken);
         return Ok(buildings);
     }
 

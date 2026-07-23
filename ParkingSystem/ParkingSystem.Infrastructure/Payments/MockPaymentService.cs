@@ -103,19 +103,7 @@ public sealed class MockPaymentService : IPaymentService
         var driver = await _db.DomainUsers.FirstOrDefaultAsync(u => u.Id == payment.UserId, ct)
             ?? throw new KeyNotFoundException($"Driver User with ID {payment.UserId} not found.");
 
-        // Deduct from simulated driver wallet
-        if (driver.WalletBalance < payment.Amount)
-        {
-            _logger.LogWarning("Insufficient balance for User {UserId}. Required: {Required}, Available: {Available}", 
-                payment.UserId, payment.Amount, driver.WalletBalance);
-
-            payment.Status = PaymentStatus.Failed;
-            await _db.SaveChangesAsync(ct);
-
-            return new PaymentResult(false, payment.Id, null, "Insufficient wallet balance. Please top up your wallet.");
-        }
-
-        driver.WalletBalance -= payment.Amount;
+        _logger.LogInformation("Simulating external payment (TeleBirr/CBE) for User {UserId}, Amount: {Amount}", payment.UserId, payment.Amount);
 
         // Mark session as paid
         if (payment.Session != null)

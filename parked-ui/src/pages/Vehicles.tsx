@@ -1,21 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { 
-  Car, 
   Plus, 
   Trash2, 
   UserPlus, 
   Wallet, 
   CreditCard, 
-  CheckCircle, 
-  Clock, 
-  AlertTriangle,
-  ArrowRight,
-  TrendingUp,
-  Settings,
-  PhoneCall,
-  X
+  AlertTriangle
 } from 'lucide-react';
 import { get, post, del, getCurrentUser, setCurrentUser } from '../lib/api';
+import { Button } from '../components/Button';
+import { Card, Modal, LoadingPage, ErrorBanner, SuccessBanner } from '../components/UI';
+import { Input, Field, Select } from '../components/FormPrimitives';
 
 export default function Vehicles() {
   const [vehicles, setVehicles] = useState<any[]>([]);
@@ -62,7 +57,6 @@ export default function Vehicles() {
         setPendingPayments(pendingData || []);
         setPaymentAccounts(accountsData || []);
         
-        // Update local wallet balance state from global user context
         const refreshedUser = getCurrentUser();
         setWalletBalance(refreshedUser?.walletBalance || 0);
       }
@@ -146,7 +140,6 @@ export default function Vehicles() {
       const res = await post(`/api/PaymentsSimulator/topup?amount=${amountNum}`);
       setWalletBalance(res.newBalance);
       
-      // Update local storage user balance
       const curr = getCurrentUser();
       if (curr) {
         curr.walletBalance = res.newBalance;
@@ -210,357 +203,314 @@ export default function Vehicles() {
     }
   };
 
-  if (loading) {
-    return (
-      <div className="h-[60vh] flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-foreground" />
-      </div>
-    );
-  }
+  if (loading) return <LoadingPage />;
 
   return (
     <div className="space-y-8 animate-fade-in">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="page-header">
         <div>
-          <h2 className="text-xl font-bold tracking-tight">Vehicles & Wallet Simulator</h2>
-          <p className="text-xs text-muted-foreground">Manage license plates, link mobile money accounts, and simulate automated transactions.</p>
+          <h2 className="page-title">Vehicles & Wallet Simulator</h2>
+          <p className="page-sub">Manage license plates, link mobile money accounts, and simulate automated transactions.</p>
         </div>
         
         {role === 'Driver' && (
-          <button
-            onClick={() => setShowRegModal(true)}
-            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg text-xs font-semibold bg-foreground text-background hover:bg-foreground/90 transition-all shadow-lg"
-          >
-            <Plus size={14} />
-            <span>Add Vehicle Plate</span>
-          </button>
+          <Button variant="primary" icon={<Plus size={14} />} onClick={() => setShowRegModal(true)}>
+            Add Vehicle Plate
+          </Button>
         )}
       </div>
 
-      {error && (
-        <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-xs text-destructive max-w-xl">
-          {error}
-        </div>
-      )}
-
-      {success && (
-        <div className="p-3 rounded-lg bg-green-500/10 border border-green-500/20 text-xs text-green-500 max-w-xl">
-          {success}
-        </div>
-      )}
+      {error && <ErrorBanner message={error} />}
+      {success && <SuccessBanner message={success} />}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Vehicles list */}
         <div className="lg:col-span-2 space-y-6">
-          <div className="bg-card/40 border border-border p-6 rounded-2xl">
-            <h3 className="font-bold text-sm uppercase tracking-wider text-muted-foreground mb-6">Registered License Plates</h3>
+          <Card className="space-y-4">
+            <h3 className="section-title">Registered License Plates</h3>
             
-            <div className="space-y-4">
+            <div className="space-y-3">
               {vehicles.length > 0 ? (
                 vehicles.map(v => (
-                  <div key={v.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl border border-border bg-card/20 hover:border-foreground/10 transition-all">
+                  <div key={v.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-[var(--radius-md)] border" style={{ background: 'var(--surface-sunken)', borderColor: 'var(--border)' }}>
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
-                        <span className="font-mono font-bold text-foreground text-base tracking-wide">{v.licensePlate}</span>
-                        <span className={`inline-flex px-1.5 py-0.5 rounded text-[8px] font-bold ${
-                          v.isVerified ? 'bg-green-500/10 text-green-500' : 'bg-yellow-500/10 text-yellow-500'
-                        }`}>{v.isVerified ? 'Verified' : 'Pending Verification'}</span>
+                        <span className="font-mono-data font-bold text-[15px]" style={{ color: 'var(--ink)' }}>{v.licensePlate}</span>
+                        <span className={v.isVerified ? 'badge-success text-[10px]' : 'badge-warning text-[10px]'}>
+                          {v.isVerified ? 'Verified' : 'Pending Verification'}
+                        </span>
                       </div>
-                      <p className="text-[10px] text-muted-foreground">Registered on {new Date(v.registeredAt).toLocaleDateString()}</p>
+                      <p className="text-[11px]" style={{ color: 'var(--ink-muted)' }}>Registered on {new Date(v.registeredAt).toLocaleDateString()}</p>
                     </div>
 
                     {role === 'Driver' && (
                       <div className="flex gap-2">
-                        <button
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          icon={<UserPlus size={12} />}
                           onClick={() => {
                             setSelectedVehicleId(v.id);
                             setShowDriverModal(true);
                           }}
-                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border text-[10px] font-bold text-muted-foreground hover:text-foreground hover:bg-muted/40 transition-all"
                         >
-                          <UserPlus size={12} />
-                          <span>Link Driver</span>
-                        </button>
-                        <button
+                          Link Driver
+                        </Button>
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          icon={<Trash2 size={12} />}
                           onClick={() => handleDeleteVehicle(v.id)}
-                          className="p-2 rounded-lg border border-border text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all"
                           title="Deactivate Plate"
-                        >
-                          <Trash2 size={12} />
-                        </button>
+                        />
                       </div>
                     )}
                   </div>
                 ))
               ) : (
-                <p className="text-xs text-muted-foreground py-4 text-center">No license plates linked to this account.</p>
+                <p className="text-[12px] py-4 text-center" style={{ color: 'var(--ink-muted)' }}>No license plates linked to this account.</p>
               )}
             </div>
-          </div>
+          </Card>
 
           {/* Wallet push simulation notifications */}
           {role === 'Driver' && (
-            <div className="bg-card/40 border border-border p-6 rounded-2xl">
-              <h3 className="font-bold text-sm uppercase tracking-wider text-muted-foreground mb-6">Pending Payment Requests</h3>
+            <Card className="space-y-4">
+              <h3 className="section-title">Pending Payment Requests</h3>
               
-              <div className="space-y-4">
+              <div className="space-y-3">
                 {pendingPayments.length > 0 ? (
                   pendingPayments.map(p => (
-                    <div key={p.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl border border-yellow-500/20 bg-yellow-500/5">
+                    <div key={p.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-[var(--radius-md)] border" style={{ background: 'color-mix(in srgb, var(--caution) 8%, transparent)', borderColor: 'color-mix(in srgb, var(--caution) 25%, transparent)' }}>
                       <div className="space-y-1">
-                        <div className="flex items-center gap-1.5 text-xs text-yellow-500 font-semibold">
-                          <AlertTriangle size={12} />
-                          <span>Awaiting Balance Settlement</span>
+                        <div className="flex items-center gap-1.5 text-[12px] font-semibold" style={{ color: 'var(--caution)' }}>
+                          <AlertTriangle size={13} />
+                          <span>Billed to Phone (Awaiting Approval)</span>
                         </div>
-                        <h4 className="font-bold text-sm">Exit charge at {p.buildingName}</h4>
-                        <p className="text-[10px] text-muted-foreground">Plate: {p.licensePlate} &bull; Amount: {p.amount.toFixed(2)} ETB</p>
+                        <h4 className="font-bold text-[14px]" style={{ color: 'var(--ink)' }}>Exit charge at {p.buildingName}</h4>
+                        <p className="text-[11px]" style={{ color: 'var(--ink-muted)' }}>Plate: {p.licensePlate} &bull; Amount: {p.amount.toFixed(2)} ETB</p>
                       </div>
 
                       <div className="flex gap-2">
-                        <button
+                        <Button
+                          variant="primary"
+                          size="sm"
                           onClick={() => handleApprovePayment(p.id)}
-                          className="px-3.5 py-1.5 rounded-lg text-[10px] font-bold bg-foreground text-background hover:bg-foreground/90 transition-all"
                         >
                           Approve ({p.amount.toFixed(0)} ETB)
-                        </button>
-                        <button
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          size="sm"
                           onClick={() => handleRejectPayment(p.id)}
-                          className="px-3.5 py-1.5 rounded-lg text-[10px] font-bold border border-border text-muted-foreground hover:text-foreground hover:bg-muted/40 transition-all"
                         >
                           Decline
-                        </button>
+                        </Button>
                       </div>
                     </div>
                   ))
                 ) : (
-                  <p className="text-xs text-muted-foreground py-4 text-center">All payment notifications are settled. No pending actions.</p>
+                  <p className="text-[12px] py-4 text-center" style={{ color: 'var(--ink-muted)' }}>All payment notifications are settled. No pending actions.</p>
                 )}
               </div>
-            </div>
+            </Card>
           )}
         </div>
 
         {/* Wallet sidebar simulator */}
         {role === 'Driver' && (
           <div className="lg:col-span-1 space-y-6">
-            {/* Wallet balance & topup */}
-            <div className="bg-card/40 border border-border p-6 rounded-2xl backdrop-blur-md space-y-4">
-              <h3 className="font-bold text-sm uppercase tracking-wider text-muted-foreground flex items-center gap-2">
-                <Wallet size={16} />
-                <span>Simulated Wallet</span>
+            <Card className="space-y-4">
+              <h3 className="section-title flex items-center gap-2">
+                <Wallet size={15} />
+                <span>Simulated Phone Balance (TeleBirr)</span>
               </h3>
+              <p className="text-[11px]" style={{ color: 'var(--ink-muted)' }}>
+                Parked has no built-in wallet. Parking fees are billed directly to your phone's mobile wallet as an external charge.
+              </p>
 
-              <div className="p-4 rounded-xl border border-border/80 bg-muted/20 text-center">
-                <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider block mb-1">Available Balance</span>
-                <span className="text-3xl font-extrabold tracking-tight text-foreground">{walletBalance.toFixed(2)} ETB</span>
+              <div className="p-4 rounded-[var(--radius-md)] border text-center" style={{ background: 'var(--surface-sunken)', borderColor: 'var(--border)' }}>
+                <span className="section-title block mb-1">TeleBirr Balance</span>
+                <span className="text-[26px] font-extrabold font-mono-data tracking-tight" style={{ color: 'var(--ink)' }}>{walletBalance.toFixed(2)} ETB</span>
               </div>
 
-              <form onSubmit={handleTopUp} className="space-y-3 pt-2">
-                <div className="space-y-1">
-                  <label className="text-xs font-semibold text-muted-foreground">Top Up Amount (ETB)</label>
-                  <input
+              <form onSubmit={handleTopUp} className="space-y-3 pt-1">
+                <Field label="Simulate Top Up (TeleBirr)">
+                  <Input
                     type="number"
                     required
                     placeholder="100"
                     value={topUpAmount}
                     onChange={e => setTopUpAmount(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-border bg-card/10 focus:border-foreground focus:ring-1 focus:ring-foreground outline-none text-xs transition-all font-bold"
+                    className="font-mono-data font-bold"
                   />
-                </div>
-                <button
+                </Field>
+                <Button
                   type="submit"
-                  className="w-full py-2.5 rounded-lg text-xs font-semibold bg-foreground text-background hover:bg-foreground/90 transition-all shadow-md"
+                  variant="primary"
+                  fullWidth
                 >
-                  Load Simulation Funds
-                </button>
+                  Top Up External Account
+                </Button>
               </form>
-            </div>
+            </Card>
 
             {/* Mobile money account linkage */}
-            <div className="bg-card/40 border border-border p-6 rounded-2xl backdrop-blur-md space-y-4">
-              <div className="flex justify-between items-center">
-                <h3 className="font-bold text-sm uppercase tracking-wider text-muted-foreground flex items-center gap-2">
-                  <CreditCard size={16} />
+            <Card className="space-y-4">
+              <div className="flex justify-between items-center pb-2 divider">
+                <h3 className="section-title flex items-center gap-2">
+                  <CreditCard size={15} />
                   <span>Linked Providers</span>
                 </h3>
                 <button
                   onClick={() => setShowAccountModal(true)}
-                  className="text-xs font-semibold text-foreground hover:underline"
+                  className="text-[12px] font-semibold hover:underline"
+                  style={{ color: 'var(--ink)' }}
                 >
                   Link New
                 </button>
               </div>
 
-              <div className="space-y-3">
+              <div className="space-y-2.5">
                 {paymentAccounts.length > 0 ? (
                   paymentAccounts.map(acc => (
-                    <div key={acc.id} className="flex justify-between items-center p-3.5 rounded-xl border border-border/60 bg-card/20">
+                    <div key={acc.id} className="flex justify-between items-center p-3 rounded-[var(--radius-md)] border" style={{ background: 'var(--surface-sunken)', borderColor: 'var(--border)' }}>
                       <div className="space-y-0.5">
-                        <span className="font-bold text-foreground text-xs">{acc.provider}</span>
-                        <span className="text-[10px] text-muted-foreground block">{acc.phoneNumber}</span>
+                        <span className="font-bold text-[12px]" style={{ color: 'var(--ink)' }}>{acc.provider}</span>
+                        <span className="text-[10px] block" style={{ color: 'var(--ink-muted)' }}>{acc.phoneNumber}</span>
                       </div>
                       {acc.isDefault ? (
-                        <span className="inline-flex px-1.5 py-0.5 rounded bg-foreground/10 text-[8px] font-bold text-foreground capitalize">
-                          Primary
-                        </span>
+                        <span className="badge-default text-[9px]">Primary</span>
                       ) : (
-                        <span className="text-[9px] text-muted-foreground">Secondary</span>
+                        <span className="text-[10px]" style={{ color: 'var(--ink-muted)' }}>Secondary</span>
                       )}
                     </div>
                   ))
                 ) : (
-                  <p className="text-xs text-muted-foreground py-2 text-center">No payment accounts linked.</p>
+                  <p className="text-[12px] py-2 text-center" style={{ color: 'var(--ink-muted)' }}>No payment accounts linked.</p>
                 )}
               </div>
-            </div>
+            </Card>
           </div>
         )}
       </div>
 
       {/* Register Vehicle Modal */}
-      {showRegModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
-          <div className="bg-card border border-border max-w-md w-full rounded-2xl p-6 md:p-8 space-y-4 shadow-2xl relative">
-            <button onClick={() => setShowRegModal(false)} className="absolute top-4 right-4 text-muted-foreground hover:text-foreground">
-              <X size={18} />
-            </button>
+      <Modal
+        open={showRegModal}
+        onClose={() => setShowRegModal(false)}
+        title="Add License Plate"
+        description="Register your vehicle plate identifier for smart entry/exits."
+      >
+        <form onSubmit={handleRegisterVehicle} className="space-y-4">
+          <Field
+            label="License Plate Number"
+            hint="Format: Code|Region|Serial (e.g. 2|AA|B01243)."
+          >
+            <Input
+              type="text"
+              required
+              placeholder="e.g. 2|AA|B01243"
+              value={plate}
+              onChange={e => setPlate(e.target.value)}
+              className="font-mono-data"
+            />
+          </Field>
 
-            <div className="space-y-1 pb-2 border-b border-border">
-              <h3 className="font-bold text-lg">Add License Plate</h3>
-              <p className="text-xs text-muted-foreground">Register your vehicle plate identifier for smart entry exits.</p>
-            </div>
-
-            <form onSubmit={handleRegisterVehicle} className="space-y-4">
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-muted-foreground">License Plate Number</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. 2|AA|B01243"
-                  value={plate}
-                  onChange={e => setPlate(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-border bg-card/10 focus:border-foreground focus:ring-1 focus:ring-foreground outline-none text-xs transition-all font-mono"
-                />
-                <p className="text-[9px] text-muted-foreground">Format: Code|Region|Serial (e.g. 2|AA|B01243). Replaced automatically on entry OCR matches.</p>
-              </div>
-
-              <button
-                type="submit"
-                disabled={registering}
-                className="w-full flex items-center justify-center gap-2 py-3 rounded-lg text-xs font-semibold bg-foreground text-background hover:bg-foreground/90 transition-all disabled:opacity-50"
-              >
-                {registering ? <Loader2 size={14} className="animate-spin" /> : <span>Add Plate</span>}
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
+          <Button
+            type="submit"
+            variant="primary"
+            fullWidth
+            size="lg"
+            loading={registering}
+          >
+            Add Plate
+          </Button>
+        </form>
+      </Modal>
 
       {/* Link Associated Driver Modal */}
-      {showDriverModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
-          <div className="bg-card border border-border max-w-md w-full rounded-2xl p-6 md:p-8 space-y-4 shadow-2xl relative">
-            <button onClick={() => setShowDriverModal(false)} className="absolute top-4 right-4 text-muted-foreground hover:text-foreground">
-              <X size={18} />
-            </button>
+      <Modal
+        open={showDriverModal}
+        onClose={() => setShowDriverModal(false)}
+        title="Link Associated Driver"
+        description="Permit another driver account (by phone number) to access and pay for this plate."
+      >
+        <form onSubmit={handleAddAssociatedDriver} className="space-y-4">
+          <Field label="Driver Phone Number">
+            <Input
+              type="tel"
+              required
+              placeholder="e.g. +251911223344"
+              value={driverPhone}
+              onChange={e => setDriverPhone(e.target.value)}
+              className="font-mono"
+            />
+          </Field>
 
-            <div className="space-y-1 pb-2 border-b border-border">
-              <h3 className="font-bold text-lg">Link Associated Driver</h3>
-              <p className="text-xs text-muted-foreground">Permit another driver account (by phone number) to access and pay for this plate.</p>
-            </div>
-
-            <form onSubmit={handleAddAssociatedDriver} className="space-y-4">
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-muted-foreground">Driver Phone Number</label>
-                <input
-                  type="tel"
-                  required
-                  placeholder="e.g. +251911223344"
-                  value={driverPhone}
-                  onChange={e => setDriverPhone(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-border bg-card/10 focus:border-foreground focus:ring-1 focus:ring-foreground outline-none text-xs transition-all"
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={registering}
-                className="w-full flex items-center justify-center gap-2 py-3 rounded-lg text-xs font-semibold bg-foreground text-background hover:bg-foreground/90 transition-all disabled:opacity-50"
-              >
-                {registering ? <Loader2 size={14} className="animate-spin" /> : <span>Link Driver</span>}
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
+          <Button
+            type="submit"
+            variant="primary"
+            fullWidth
+            size="lg"
+            loading={registering}
+          >
+            Link Driver
+          </Button>
+        </form>
+      </Modal>
 
       {/* Link Payment Account Modal */}
-      {showAccountModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
-          <div className="bg-card border border-border max-w-md w-full rounded-2xl p-6 md:p-8 space-y-4 shadow-2xl relative">
-            <button onClick={() => setShowAccountModal(false)} className="absolute top-4 right-4 text-muted-foreground hover:text-foreground">
-              <X size={18} />
-            </button>
+      <Modal
+        open={showAccountModal}
+        onClose={() => setShowAccountModal(false)}
+        title="Link Payment Account"
+        description="Enable auto billing exits via Telebirr or CBE Birr."
+      >
+        <form onSubmit={handleLinkAccount} className="space-y-4">
+          <Field label="Mobile Money Provider">
+            <Select
+              value={provider}
+              onChange={e => setProvider(e.target.value)}
+            >
+              <option value="TeleBirr">TeleBirr</option>
+              <option value="CBEBirr">CBE Birr</option>
+            </Select>
+          </Field>
 
-            <div className="space-y-1 pb-2 border-b border-border">
-              <h3 className="font-bold text-lg">Link payment account</h3>
-              <p className="text-xs text-muted-foreground">Enable auto billing exits via Telebirr or CBE Birr.</p>
-            </div>
+          <Field label="Account Phone Number">
+            <Input
+              type="tel"
+              required
+              placeholder="e.g. +251900112233"
+              value={accountPhone}
+              onChange={e => setAccountPhone(e.target.value)}
+              className="font-mono"
+            />
+          </Field>
 
-            <form onSubmit={handleLinkAccount} className="space-y-4">
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-muted-foreground">Mobile Money Provider</label>
-                <select
-                  value={provider}
-                  onChange={e => setProvider(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-border bg-card/10 focus:border-foreground focus:ring-1 focus:ring-foreground outline-none text-xs transition-all"
-                >
-                  <option value="TeleBirr">TeleBirr</option>
-                  <option value="CBEBirr">CBE Birr</option>
-                </select>
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-muted-foreground">Account Phone Number</label>
-                <input
-                  type="tel"
-                  required
-                  placeholder="e.g. +251900112233"
-                  value={accountPhone}
-                  onChange={e => setAccountPhone(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-border bg-card/10 focus:border-foreground focus:ring-1 focus:ring-foreground outline-none text-xs transition-all"
-                />
-              </div>
-
-              <div className="flex items-center justify-between text-xs pt-2">
-                <span className="font-semibold text-muted-foreground">Set as Primary Method</span>
-                <input
-                  type="checkbox"
-                  checked={isDefaultAccount}
-                  onChange={e => setIsDefaultAccount(e.target.checked)}
-                  className="rounded border-border text-foreground focus:ring-0"
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={registering}
-                className="w-full flex items-center justify-center gap-2 py-3 rounded-lg text-xs font-semibold bg-foreground text-background hover:bg-foreground/90 transition-all disabled:opacity-50"
-              >
-                {registering ? <Loader2 size={14} className="animate-spin" /> : <span>Link Account</span>}
-              </button>
-            </form>
+          <div className="flex items-center justify-between text-[12px] pt-1">
+            <span className="font-medium" style={{ color: 'var(--ink-muted)' }}>Set as Primary Method</span>
+            <input
+              type="checkbox"
+              checked={isDefaultAccount}
+              onChange={e => setIsDefaultAccount(e.target.checked)}
+              className="cursor-pointer"
+              style={{ accentColor: 'var(--ink)' }}
+            />
           </div>
-        </div>
-      )}
-    </div>
-  );
-}
 
-function Loader2(props: any) {
-  return (
-    <svg className={`animate-spin ${props.className || ''}`} width={props.size || 16} height={props.size || 16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M21 12a9 9 0 1 1-6.219-8.56" />
-    </svg>
+          <Button
+            type="submit"
+            variant="primary"
+            fullWidth
+            size="lg"
+            loading={registering}
+          >
+            Link Account
+          </Button>
+        </form>
+      </Modal>
+    </div>
   );
 }

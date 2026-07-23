@@ -22,20 +22,20 @@ public static class DependencyInjection
         IConfiguration configuration)
     {
         // ── Database ──────────────────────────────────────────────────────────
-        var provider = configuration["DatabaseProvider"] ?? "SQLite";
+        var dbProvider = configuration["DatabaseProvider"] ?? "SQLite";
         var connectionString = configuration.GetConnectionString("DefaultConnection");
 
         services.AddDbContext<ParkingDbContext>(options =>
         {
-            if (provider.Equals("PostgreSQL", StringComparison.OrdinalIgnoreCase))
+            if (dbProvider.Equals("SQLite", StringComparison.OrdinalIgnoreCase))
+            {
+                options.UseSqlite(connectionString ?? "Data Source=parked.db");
+            }
+            else
             {
                 if (string.IsNullOrWhiteSpace(connectionString))
                     throw new InvalidOperationException("Connection string 'DefaultConnection' is not configured.");
                 options.UseNpgsql(connectionString);
-            }
-            else
-            {
-                options.UseSqlite(connectionString ?? "Data Source=parked.db");
             }
         });
 
@@ -82,7 +82,10 @@ public static class DependencyInjection
         services.AddScoped<IIdentityService, IdentityService>();
 
         // ── OCR services ──────────────────────────────────────────────────────
-        services.AddScoped<IOcrService, MockOcrService>();
+        services.AddHttpClient<IOcrService, HttpOcrService>(client =>
+        {
+            client.BaseAddress = new Uri("http://127.0.0.1:8000");
+        });
 
         // ── Payment services ──────────────────────────────────────────────────
         services.AddScoped<IPaymentService, ParkingSystem.Infrastructure.Payments.MockPaymentService>();

@@ -36,7 +36,7 @@ public sealed class CamerasController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize(Roles = "Admin,BuildingOwner")]
+    [Authorize(Roles = "Admin")]
     [ProducesResponseType(typeof(CameraDto), StatusCodes.Status201Created)]
     public async Task<IActionResult> Register([FromBody] RegisterCameraRequest request, CancellationToken ct)
     {
@@ -45,7 +45,7 @@ public sealed class CamerasController : ControllerBase
     }
 
     [HttpGet("building/{buildingId:guid}")]
-    [Authorize(Roles = "Admin,BuildingOwner")]
+    [Authorize(Roles = "Admin")]
     [ProducesResponseType(typeof(IEnumerable<CameraDto>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetBuildingCameras(Guid buildingId, CancellationToken ct)
     {
@@ -54,7 +54,7 @@ public sealed class CamerasController : ControllerBase
     }
 
     [HttpPost("{id:guid}/assign-space")]
-    [Authorize(Roles = "Admin,BuildingOwner")]
+    [Authorize(Roles = "Admin")]
     [ProducesResponseType(typeof(CameraDto), StatusCodes.Status200OK)]
     public async Task<IActionResult> AssignSpace(Guid id, [FromQuery] Guid? spaceId, CancellationToken ct)
     {
@@ -63,7 +63,7 @@ public sealed class CamerasController : ControllerBase
     }
 
     [HttpPut("{id:guid}/status")]
-    [Authorize(Roles = "Admin,BuildingOwner")]
+    [Authorize(Roles = "Admin")]
     [ProducesResponseType(typeof(CameraDto), StatusCodes.Status200OK)]
     public async Task<IActionResult> UpdateStatus(Guid id, [FromQuery] bool isOnline, CancellationToken ct)
     {
@@ -72,7 +72,7 @@ public sealed class CamerasController : ControllerBase
     }
 
     [HttpGet("building/{buildingId:guid}/health")]
-    [Authorize(Roles = "Admin,BuildingOwner")]
+    [Authorize(Roles = "Admin")]
     [ProducesResponseType(typeof(CameraHealthSummaryDto), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetCameraHealth(Guid buildingId, CancellationToken ct)
     {
@@ -85,7 +85,7 @@ public sealed class CamerasController : ControllerBase
     /// Accessible by Admins, Building Owners, or authenticated Cameras.
     /// </summary>
     [HttpPost("{id:guid}/detect")]
-    [Authorize(Roles = "Admin,BuildingOwner,Camera")]
+    [Authorize(Roles = "Admin,Camera")]
     [ProducesResponseType(typeof(DetectionResult), StatusCodes.Status200OK)]
     public async Task<IActionResult> ReportDetection(Guid id, [FromBody] DetectionRequest request, CancellationToken ct)
     {
@@ -137,7 +137,7 @@ public sealed class CamerasController : ControllerBase
     /// Accessible by Admins, Building Owners, or authenticated Cameras.
     /// </summary>
     [HttpPost("{id:guid}/depart")]
-    [Authorize(Roles = "Admin,BuildingOwner,Camera")]
+    [Authorize(Roles = "Admin,Camera")]
     [ProducesResponseType(typeof(DetectionResult), StatusCodes.Status200OK)]
     public async Task<IActionResult> ReportDeparture(Guid id, [FromBody] DetectionRequest request, CancellationToken ct)
     {

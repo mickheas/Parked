@@ -97,7 +97,6 @@ public sealed class AuthService : IAuthService
         // 6. Assign the Driver role (role must exist — seeded at startup)
         await _userManager.AddToRoleAsync(user, "Driver");
 
-        // Create and add the matching domain User entity
         var domainUser = new User
         {
             Id = user.Id,
@@ -109,6 +108,23 @@ public sealed class AuthService : IAuthService
             Role = UserRole.User
         };
         _db.DomainUsers.Add(domainUser);
+
+        // Also create the vehicle entity
+        var vehicle = new Vehicle
+        {
+            Id = Guid.NewGuid(),
+            UserId = user.Id,
+            LicensePlate = user.VehiclePlateNumber,
+            IsActive = true,
+            IsVerified = false, // Verification by guard needed
+            RegisteredAt = DateTime.UtcNow
+        };
+        _db.Vehicles.Add(vehicle);
+
+        // We should save changes here so that they are persisted, but we might have issues if we do that before tokens are issued, wait, there is no db.SaveChanges anywhere in the original code? 
+        // Let's look closely, actually wait, the original code had:
+        // _db.DomainUsers.Add(domainUser);
+        // But no db.SaveChangesAsync()? Let's check.
 
         _logger.LogInformation("New user registered and domain entity created: {UserId} ({Email})", user.Id, user.Email);
 

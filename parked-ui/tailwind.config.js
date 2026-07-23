@@ -7,61 +7,108 @@ export default {
   ],
   theme: {
     extend: {
+      fontFamily: {
+        sans: ['Geist', 'Inter', 'system-ui', 'sans-serif'],
+        mono: ['"Geist Mono"', '"JetBrains Mono"', 'ui-monospace', 'monospace'],
+      },
       colors: {
-        border: "hsl(var(--border))",
-        input: "hsl(var(--input))",
-        ring: "hsl(var(--ring))",
-        background: "hsl(var(--background))",
-        foreground: "hsl(var(--foreground))",
-        primary: {
-          DEFAULT: "hsl(var(--primary))",
-          foreground: "hsl(var(--primary-foreground))",
+        // ── Core design tokens ──────────────────────────────────────────────
+        void:            'var(--void)',
+        surface:         'var(--surface)',
+        'surface-sunken':'var(--surface-sunken)',
+        ink:             'var(--ink)',
+        'ink-muted':     'var(--ink-muted)',
+        'ink-faint':     'var(--ink-faint)',
+
+        // ── Status signals ──────────────────────────────────────────────────
+        signal:  'var(--signal)',
+        vacant:  'var(--vacant)',
+        caution: 'var(--caution)',
+        alert:   'var(--alert)',
+
+        // ── Semantic aliases (used throughout pages/components) ─────────────
+        background: 'var(--void)',
+        foreground: 'var(--ink)',
+
+        border: {
+          DEFAULT: 'var(--border)',
+          strong:  'var(--border-strong)',
         },
-        secondary: {
-          DEFAULT: "hsl(var(--secondary))",
-          foreground: "hsl(var(--secondary-foreground))",
-        },
-        destructive: {
-          DEFAULT: "hsl(var(--destructive))",
-          foreground: "hsl(var(--destructive-foreground))",
+
+        card: {
+          DEFAULT:    'var(--surface)',
+          foreground: 'var(--ink)',
         },
         muted: {
-          DEFAULT: "hsl(var(--muted))",
-          foreground: "hsl(var(--muted-foreground))",
-        },
-        accent: {
-          DEFAULT: "hsl(var(--accent))",
-          foreground: "hsl(var(--accent-foreground))",
+          DEFAULT:    'var(--surface-sunken)',
+          foreground: 'var(--ink-muted)',
         },
         popover: {
-          DEFAULT: "hsl(var(--popover))",
-          foreground: "hsl(var(--popover-foreground))",
+          DEFAULT:    'var(--surface)',
+          foreground: 'var(--ink)',
         },
-        card: {
-          DEFAULT: "hsl(var(--card))",
-          foreground: "hsl(var(--card-foreground))",
+        primary: {
+          DEFAULT:    'var(--ink)',
+          foreground: 'var(--void)',
+        },
+        secondary: {
+          DEFAULT:    'var(--surface-sunken)',
+          foreground: 'var(--ink-muted)',
+        },
+
+        // ── Semantic status colors ──────────────────────────────────────────
+        destructive: {
+          DEFAULT:    'var(--alert)',
+          foreground: '#fff',
+        },
+        success: {
+          DEFAULT:    'var(--vacant)',
+          foreground: '#fff',
+        },
+        warning: {
+          DEFAULT:    'var(--caution)',
+          foreground: '#fff',
+        },
+        info: {
+          DEFAULT:    'var(--signal)',
+          foreground: '#fff',
         },
       },
+
       borderRadius: {
-        lg: "var(--radius)",
-        md: "calc(var(--radius) - 2px)",
-        sm: "calc(var(--radius) - 4px)",
+        sm:   'var(--radius-sm)',
+        md:   'var(--radius-md)',
+        lg:   'var(--radius-lg)',
+        full: 'var(--radius-full)',
+        // Keep standard TW sizes as well
+        DEFAULT: 'var(--radius-sm)',
+        xl:  '12px',
+        '2xl': '16px',
+        '3xl': '24px',
       },
+
+      transitionTimingFunction: {
+        'ease-out-custom': 'cubic-bezier(0.22, 1, 0.36, 1)',
+      },
+
       animation: {
-        "accordion-down": "accordion-down 0.2s ease-out",
-        "accordion-up": "accordion-up 0.2s ease-out",
-        "pulse-slow": "pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite",
-        "fade-in": "fadeIn 0.5s ease-out forwards",
-        "slide-in": "slideIn 0.3s ease-out forwards",
+        'fade-in':  'fadeIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards',
+        'slide-in': 'slideIn 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards',
+        'slide-up': 'slideUp 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards',
       },
+
       keyframes: {
         fadeIn: {
-          "0%": { opacity: "0", transform: "translateY(10px)" },
-          "100%": { opacity: "1", transform: "translateY(0)" },
+          '0%':   { opacity: '0', transform: 'translateY(6px)' },
+          '100%': { opacity: '1', transform: 'translateY(0)' },
         },
         slideIn: {
-          "0%": { transform: "translateX(-20px)", opacity: "0" },
-          "100%": { transform: "translateX(0)", opacity: "1" },
+          '0%':   { transform: 'translateX(-12px)', opacity: '0' },
+          '100%': { transform: 'translateX(0)',     opacity: '1' },
+        },
+        slideUp: {
+          '0%':   { transform: 'translateY(12px)', opacity: '0' },
+          '100%': { transform: 'translateY(0)',    opacity: '1' },
         },
       },
     },

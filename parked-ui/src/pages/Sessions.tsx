@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { History, Clock, CheckCircle2, AlertCircle } from 'lucide-react';
 import { get, getCurrentUser } from '../lib/api';
+import { Card, LoadingPage, ErrorBanner, EmptyState } from '../components/UI';
 
 export default function Sessions() {
   const [sessions, setSessions] = useState<any[]>([]);
@@ -15,21 +16,16 @@ export default function Sessions() {
     try {
       let data: any[] = [];
       if (role === 'Driver') {
-        // Driver fetches their own active + history
         const [active, history] = await Promise.all([
           get('/api/sessions/active'),
           get('/api/sessions/history')
         ]);
         data = [...(active || []), ...(history || [])];
       } else {
-        // Owner/Admin fetches from the general metrics or general list
-        // For simplicity, dashboard metrics returned recent sessions, 
-        // we can fetch all sessions by building or load from metrics directly
         const metrics = await get('/api/dashboard/metrics');
         data = metrics.recentSessions || [];
       }
       
-      // Sort by entry time descending
       data.sort((a, b) => new Date(b.entryTimeUtc).getTime() - new Date(a.entryTimeUtc).getTime());
       setSessions(data);
     } catch (err: any) {
@@ -43,13 +39,7 @@ export default function Sessions() {
     fetchSessions();
   }, []);
 
-  if (loading) {
-    return (
-      <div className="h-[60vh] flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-foreground" />
-      </div>
-    );
-  }
+  if (loading) return <LoadingPage />;
 
   const filteredSessions = sessions.filter(s => {
     if (activeTab === 'active') return s.exitTimeUtc === null;
@@ -59,21 +49,21 @@ export default function Sessions() {
 
   return (
     <div className="space-y-6 animate-fade-in">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="page-header">
         <div>
-          <h2 className="text-xl font-bold tracking-tight">Parking Sessions</h2>
-          <p className="text-xs text-muted-foreground">Detailed history of automated plate entries, departure timestamps, and billing statuses.</p>
+          <h2 className="page-title">Parking Sessions</h2>
+          <p className="page-sub">Detailed history of automated plate entries, departure timestamps, and billing statuses.</p>
         </div>
 
-        <div className="flex bg-card/45 border border-border p-1 rounded-xl shrink-0">
+        <div className="flex p-1 rounded-[var(--radius-sm)] shrink-0 border" style={{ background: 'var(--surface-sunken)', borderColor: 'var(--border)' }}>
           {(['all', 'active', 'completed'] as const).map(tab => (
             <button
               key={tab}
               onClick={() => setActiveTab(tab)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold uppercase tracking-wider transition-all capitalize ${
+              className={`px-3 py-1 rounded-[var(--radius-sm)] text-[11px] font-semibold uppercase tracking-wider transition capitalize ${
                 activeTab === tab 
-                  ? 'bg-foreground text-background shadow-md' 
-                  : 'text-muted-foreground hover:text-foreground'
+                  ? 'btn-primary' 
+                  : 'btn-ghost'
               }`}
             >
               {tab}
@@ -82,28 +72,23 @@ export default function Sessions() {
         </div>
       </div>
 
-      {error && (
-        <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-xs text-destructive max-w-xl">
-          {error}
-        </div>
-      )}
+      {error && <ErrorBanner message={error} />}
 
-      {/* Sessions Table */}
-      <div className="bg-card/40 border border-border rounded-2xl overflow-hidden backdrop-blur-md">
+      <Card className="p-0 overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-xs text-left border-collapse">
+          <table className="table-base">
             <thead>
-              <tr className="border-b border-border text-muted-foreground font-semibold bg-muted/20">
-                <th className="p-4">License Plate</th>
-                <th className="p-4">Building Name</th>
-                <th className="p-4">Parking Space</th>
-                <th className="p-4">Entry Time</th>
-                <th className="p-4">Exit Time</th>
-                <th className="p-4">Amount Charged</th>
-                <th className="p-4">Invoice Status</th>
+              <tr>
+                <th>License Plate</th>
+                <th>Building Name</th>
+                <th>Parking Space</th>
+                <th>Entry Time</th>
+                <th>Exit Time</th>
+                <th>Amount Charged</th>
+                <th>Invoice Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border/60">
+            <tbody>
               {filteredSessions.length > 0 ? (
                 filteredSessions.map(s => {
                   const durationMs = s.exitTimeUtc 
@@ -112,43 +97,39 @@ export default function Sessions() {
                   const durationMin = Math.max(1, Math.round(durationMs / 60000));
 
                   return (
-                    <tr key={s.id} className="hover:bg-muted/10">
-                      <td className="p-4 font-mono font-bold text-foreground tracking-wide">{s.vehiclePlate}</td>
-                      <td className="p-4 text-muted-foreground">{s.buildingName}</td>
-                      <td className="p-4 font-medium text-foreground">{s.spaceNumber}</td>
-                      <td className="p-4 text-muted-foreground">
+                    <tr key={s.id}>
+                      <td className="font-mono-data font-bold text-[13px]" style={{ color: 'var(--ink)' }}>{s.vehiclePlate}</td>
+                      <td style={{ color: 'var(--ink-muted)' }}>{s.buildingName}</td>
+                      <td className="font-medium" style={{ color: 'var(--ink)' }}>{s.spaceNumber}</td>
+                      <td style={{ color: 'var(--ink-muted)' }}>
                         {new Date(s.entryTimeUtc).toLocaleString()}
                       </td>
-                      <td className="p-4 text-muted-foreground">
+                      <td style={{ color: 'var(--ink-muted)' }}>
                         {s.exitTimeUtc ? new Date(s.exitTimeUtc).toLocaleString() : (
-                          <span className="flex items-center gap-1 text-green-500 font-bold">
-                            <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
+                          <span className="flex items-center gap-1.5 font-semibold" style={{ color: 'var(--vacant)' }}>
+                            <span className="dot-live" />
                             Active ({durationMin}m)
                           </span>
                         )}
                       </td>
-                      <td className="p-4 font-bold text-foreground">
+                      <td className="font-bold font-mono-data" style={{ color: 'var(--ink)' }}>
                         {s.cost.toFixed(2)} ETB
                       </td>
-                      <td className="p-4">
-                        <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-[10px] font-bold ${
-                          s.isPaid 
-                            ? 'bg-green-500/10 text-green-500' 
-                            : s.exitTimeUtc === null ? 'bg-blue-500/10 text-blue-500' : 'bg-red-500/10 text-red-500'
-                        }`}>
+                      <td>
+                        <span className={s.isPaid ? 'badge-success' : s.exitTimeUtc === null ? 'badge-info' : 'badge-error'}>
                           {s.isPaid ? (
                             <>
-                              <CheckCircle2 size={10} />
+                              <CheckCircle2 size={11} />
                               <span>Paid</span>
                             </>
                           ) : s.exitTimeUtc === null ? (
                             <>
-                              <Clock size={10} />
+                              <Clock size={11} />
                               <span>Accruing</span>
                             </>
                           ) : (
                             <>
-                              <AlertCircle size={10} />
+                              <AlertCircle size={11} />
                               <span>Unpaid</span>
                             </>
                           )}
@@ -159,16 +140,15 @@ export default function Sessions() {
                 })
               ) : (
                 <tr>
-                  <td colSpan={7} className="p-8 text-center text-muted-foreground">
-                    <History className="mx-auto mb-3 opacity-40" size={28} />
-                    <span>No sessions match selection.</span>
+                  <td colSpan={7} className="p-0">
+                    <EmptyState icon={<History size={32} />} title="No sessions match selection." />
                   </td>
                 </tr>
               )}
             </tbody>
           </table>
         </div>
-      </div>
+      </Card>
     </div>
   );
 }
